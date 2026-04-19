@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Directions — OptiGrit Academic</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── DIRECTION PICKER ── */
+body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0D0D0D; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.dir-bar { background: #0D0D0D; padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; border-bottom: 1px solid #222; }
+.dir-bar-label { color: #555; font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; margin-right: 4px; }
+.dbtn { padding: 6px 16px; border-radius: 20px; border: 1px solid #333; background: transparent; cursor: pointer; font-size: 12px; font-weight: 600; color: #888; transition: all .15s; font-family: inherit; display: flex; align-items: center; gap: 6px; }
+.dbtn:hover { border-color: #555; color: #ccc; }
+.dbtn.active { background: #fff; color: #0D0D0D; border-color: #fff; }
+.dbtn .dot { width: 8px; height: 8px; border-radius: 50%; }
+.dir-frame { flex: 1; overflow: hidden; }
+.direction { display: none; height: 100%; }
+.direction.active { display: flex; }
+
+/* ══════════════════════════════════════
+   SHARED ICON SIDEBAR
+══════════════════════════════════════ */
+.rail { width: 60px; flex-shrink: 0; display: flex; flex-direction: column; transition: width .22s cubic-bezier(.4,0,.2,1); overflow: hidden; position: relative; z-index: 10; }
+.rail:hover { width: 224px; }
+.rail-logo { height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 18px; flex-shrink: 0; overflow: hidden; white-space: nowrap; }
+.rail-logo .logo-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rail-logo .logo-text { font-size: 16px; font-weight: 800; letter-spacing: -0.5px; opacity: 0; transition: opacity .15s .05s; }
+.rail:hover .logo-text { opacity: 1; }
+.rail-nav { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.ritem { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; transition: background .12s; position: relative; }
+.ritem .ri-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.ritem .ri-label { font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .1s; }
+.rail:hover .ri-label { opacity: 1; }
+.ritem .ri-dot { width: 6px; height: 6px; border-radius: 50%; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity .1s; }
+.rail:hover .ri-dot { opacity: 1; }
+.rdivider { height: 1px; margin: 6px 10px; flex-shrink: 0; }
+.rail-bottom { padding: 8px 10px 14px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+/* tooltip on collapsed */
+.ritem::after { content: attr(data-tip); position: absolute; left: 54px; background: #1C1F2E; color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .1s; z-index: 100; }
+.rail:not(:hover) .ritem:hover::after { opacity: 1; }
+
+/* ── MAIN AREA ── */
+.main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.topbar { height: 60px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+.tb-left { display: flex; align-items: center; gap: 16px; }
+.tb-title { font-size: 17px; font-weight: 700; }
+.content-scroll { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+/* ── COMMON COMPONENTS ── */
+.breadcrumb { display: flex; align-items: center; gap: 6px; margin-bottom: 22px; font-size: 13px; }
+.bc-item { cursor: pointer; font-weight: 500; }
+.bc-sep { opacity: .3; }
+.bc-cur { font-weight: 700; cursor: default; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; transition: all .15s; }
+.btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 7px; }
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+input, select { font-family: inherit; font-size: 13px; border-radius: 9px; padding: 8px 12px; outline: none; width: 100%; transition: border .15s; }
+label { font-size: 11.5px; font-weight: 700; letter-spacing: .2px; display: block; margin-bottom: 5px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.prog-card { border-radius: 14px; padding: 20px 18px 16px; cursor: pointer; transition: all .18s; position: relative; }
+.prog-card .pc-abbr { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-bottom: 2px; }
+.prog-card .pc-full { font-size: 11.5px; font-weight: 500; margin-bottom: 12px; }
+.prog-card .pc-meta { font-size: 11.5px; display: flex; gap: 8px; }
+.prog-card .pc-arrow { position: absolute; top: 16px; right: 16px; transition: transform .15s; }
+.prog-card:hover .pc-arrow { transform: translateX(3px); }
+.add-card { border-radius: 14px; padding: 20px 18px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; min-height: 120px; transition: all .15s; }
+.list-table { width: 100%; border-collapse: collapse; }
+.list-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 11px 14px; text-align: left; }
+.list-table td { padding: 12px 14px; font-size: 13px; }
+.inline-form { border-radius: 12px; padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.ifield { flex: 1; min-width: 150px; }
+
+/* sem grid */
+.sem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sem-card { border-radius: 12px; padding: 16px; cursor: pointer; transition: all .18s; text-align: center; }
+.sem-card:hover { transform: translateY(-2px); }
+.sem-num { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+.sem-type { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.sem-year { font-size: 11.5px; margin-top: 6px; }
+
+/* sections table wrapper */
+.sec-wrap { border-radius: 14px; overflow: hidden; }
+.row-actions { display: flex; gap: 6px; }
+
+/* toggle */
+.toggle-sw { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; flex-shrink: 0; }
+.toggle-sw input { opacity: 0; width: 0; height: 0; }
+.toggle-tr { position: absolute; inset: 0; border-radius: 22px; transition: background .2s; }
+.toggle-th { position: absolute; width: 16px; height: 16px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.toggle-sw input:checked + .toggle-tr { background: #3B6FE8; }
+.toggle-sw input:checked + .toggle-tr .toggle-th { transform: translateX(18px); }
+
+/* autogen banner */
+.info-banner { border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.info-banner-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* scope pills */
+.scope-pill { padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; }
+
+
+
+/* ══════════════════════════════════════
+   DIRECTION 1 — LIGHT RAIL
+══════════════════════════════════════ */
+#d1 { background: #F0F2FA; }
+#d1 .rail { background: #fff; border-right: 1px solid #E4E7F0; }
+#d1 .rail-logo .logo-icon { background: #3B6FE8; }
+#d1 .rail-logo .logo-text { color: #3B6FE8; }
+#d1 .ritem { color: #7A7F9A; }
+#d1 .ritem:hover { background: #EEF2FD; color: #3B6FE8; }
+#d1 .ritem.active { background: #3B6FE8; color: #fff; }
+#d1 .ritem.active .ri-icon svg { stroke: #fff; }
+#d1 .rdivider { background: #E4E7F0; }
+#d1 .topbar { background: #fff; border-bottom: 1px solid #E4E7F0; }
+#d1 .tb-title { color: #1C1F2E; }
+#d1 .tb-sub { font-size: 12.5px; color: #7A7F9A; margin-top: 1px; }
+#d1 .breadcrumb { color: #7A7F9A; }
+#d1 .bc-item:hover { color: #3B6FE8; text-decoration: underline; }
+#d1 .bc-cur { color: #1C1F2E; }
+#d1 .bc-sep { color: #C5CAD8; }
+#d1 .btn-primary { background: #3B6FE8; color: #fff; }
+#d1 .btn-primary:hover { background: #2F5DD4; }
+#d1 .btn-ghost { background: transparent; color: #7A7F9A; border: 1.5px solid #E4E7F0; }
+#d1 .btn-ghost:hover { border-color: #3B6FE8; color: #3B6FE8; }
+#d1 .btn-danger { background: #FEE8E8; color: #E85555; border: none; }
+#d1 .badge-blue { background: #EEF2FD; color: #3B6FE8; }
+#d1 .badge-green { background: #D4F5E9; color: #15975A; }
+#d1 .badge-peach { background: #FEE9D7; color: #C4620E; }
+#d1 .badge-muted { background: #F0F2FA; color: #7A7F9A; }
+#d1 .prog-card { background: #fff; border: 1.5px solid #E4E7F0; }
+#d1 .prog-card:hover { border-color: #3B6FE8; box-shadow: 0 6px 20px rgba(59,111,232,.12); }
+#d1 .prog-card .pc-abbr { color: #3B6FE8; }
+#d1 .prog-card .pc-full { color: #7A7F9A; }
+#d1 .prog-card .pc-arrow { color: #C7D5F9; }
+#d1 .prog-card:hover .pc-arrow { color: #3B6FE8; }
+#d1 .add-card { border: 2px dashed #C7D5F9; color: #3B6FE8; }
+#d1 .add-card:hover { background: #EEF2FD; }
+#d1 .card { background: #fff; border: 1px solid #E4E7F0; border-radius: 14px; }
+#d1 .list-table th { color: #7A7F9A; border-bottom: 1.5px solid #E4E7F0; }
+#d1 .list-table td { color: #1C1F2E; border-bottom: 1px solid #F0F2FA; }
+#d1 .list-table tr:last-child td { border: none; }
+#d1 .list-table tr:hover td { background: #FAFBFF; }
+#d1 .sem-card { background: #fff; border: 1.5px solid #E4E7F0; }
+#d1 .sem-card:hover { border-color: #3B6FE8; box-shadow: 0 4px 16px rgba(59,111,232,.1); }
+#d1 .sem-num { color: #1C1F2E; }
+#d1 .sem-year { color: #7A7F9A; }
+#d1 .sec-wrap { border: 1px solid #E4E7F0; }
+#d1 input, #d1 select { border: 1.5px solid #E4E7F0; background: #fff; color: #1C1F2E; }
+#d1 input:focus, #d1 select:focus { border-color: #3B6FE8; }
+#d1 label { color: #7A7F9A; }
+#d1 .inline-form { background: #fff; border: 1.5px solid #3B6FE8; }
+#d1 .info-banner.autogen { background: #EEF2FD; border: 1.5px solid #C7D5F9; }
+#d1 .info-banner.autogen .info-banner-icon { background: #3B6FE8; }
+#d1 .info-banner.global { background: #D4F5E9; border: 1.5px solid #A8EDD1; }
+#d1 .info-banner.global .info-banner-icon { background: #22C573; }
+#d1 .scope-pill { border: 1.5px solid #E4E7F0; color: #7A7F9A; background: #fff; }
+#d1 .scope-pill.active { background: #3B6FE8; color: #fff; border-color: #3B6FE8; }
+#d1 .toggle-tr { background: #E4E7F0; }
+#d1 .ritem::after { background: #1C1F2E; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+#d1 .section-header-bar { display: none; }
+#d1 .level-banner { display: none; }
+
+/* ══════════════════════════════════════
+   DIRECTION 2 — DARK RAIL
+══════════════════════════════════════ */
+#d2 { background: #0D1117; }
+#d2 .rail { background: #161B26; border-right: 1px solid rgba(255,255,255,.06); }
+#d2 .rail-logo .logo-icon { background: #3B6FE8; }
+#d2 .rail-logo .logo-text { color: #fff; }
+#d2 .ritem { color: #6B7280; }
+#d2 .ritem:hover { background: rgba(59,111,232,.12); color: #94A3C8; }
+#d2 .ritem.active { background: #3B6FE8; color: #fff; }
+#d2 .rdivider { background: rgba(255,255,255,.06); }
+#d2 .topbar { background: #161B26; border-bottom: 1px solid rgba(255,255,255,.06); }
+#d2 .tb-title { color: #E4E8F1; }
+#d2 .tb-sub { font-size: 12.5px; color: #6B7280; margin-top: 1px; }
+#d2 .breadcrumb { color: #6B7280; }
+#d2 .bc-item:hover { color: #7BA7FF; text-decoration: underline; }
+#d2 .bc-cur { color: #E4E8F1; }
+#d2 .bc-sep { color: #333; }
+#d2 .btn-primary { background: #3B6FE8; color: #fff; }
+#d2 .btn-primary:hover { background: #4F7FF0; }
+#d2 .btn-ghost { background: transparent; color: #6B7280; border: 1.5px solid rgba(255,255,255,.1); }
+#d2 .btn-ghost:hover { border-color: #3B6FE8; color: #7BA7FF; }
+#d2 .btn-danger { background: rgba(232,85,85,.15); color: #F87171; border: none; }
+#d2 .badge-blue { background: rgba(59,111,232,.2); color: #7BA7FF; }
+#d2 .badge-green { background: rgba(34,197,115,.15); color: #4ADE80; }
+#d2 .badge-peach { background: rgba(240,140,59,.15); color: #FB923C; }
+#d2 .badge-muted { background: rgba(255,255,255,.06); color: #6B7280; }
+#d2 .prog-card { background: #1C2333; border: 1px solid rgba(255,255,255,.07); }
+#d2 .prog-card:hover { border-color: #3B6FE8; box-shadow: 0 8px 28px rgba(59,111,232,.2); }
+#d2 .prog-card .pc-abbr { color: #7BA7FF; }
+#d2 .prog-card .pc-full { color: #6B7280; }
+#d2 .prog-card .pc-arrow { color: rgba(59,111,232,.3); }
+#d2 .prog-card:hover .pc-arrow { color: #3B6FE8; }
+#d2 .add-card { border: 2px dashed rgba(59,111,232,.3); color: #7BA7FF; }
+#d2 .add-card:hover { background: rgba(59,111,232,.08); }
+#d2 .card { background: #1C2333; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; }
+#d2 .list-table th { color: #4B5568; border-bottom: 1px solid rgba(255,255,255,.06); }
+#d2 .list-table td { color: #CBD5E1; border-bottom: 1px solid rgba(255,255,255,.04); }
+#d2 .list-table tr:last-child td { border: none; }
+#d2 .list-table tr:hover td { background: rgba(255,255,255,.025); }
+#d2 .sem-card { background: #1C2333; border: 1px solid rgba(255,255,255,.07); }
+#d2 .sem-card:hover { border-color: #3B6FE8; box-shadow: 0 4px 20px rgba(59,111,232,.18); }
+#d2 .sem-num { color: #E4E8F1; }
+#d2 .sem-year { color: #6B7280; }
+#d2 .sec-wrap { border: 1px solid rgba(255,255,255,.07); }
+#d2 input, #d2 select { border: 1.5px solid rgba(255,255,255,.1); background: #1C2333; color: #E4E8F1; }
+#d2 input:focus, #d2 select:focus { border-color: #3B6FE8; }
+#d2 input::placeholder { color: #4B5568; }
+#d2 label { color: #4B5568; }
+#d2 .inline-form { background: #1C2333; border: 1.5px solid #3B6FE8; }
+#d2 .info-banner.autogen { background: rgba(59,111,232,.1); border: 1.5px solid rgba(59,111,232,.25); }
+#d2 .info-banner.autogen .info-banner-icon { background: #3B6FE8; }
+#d2 .info-banner.global { background: rgba(34,197,115,.08); border: 1.5px solid rgba(34,197,115,.25); }
+#d2 .info-banner.global .info-banner-icon { background: #22C573; }
+#d2 .scope-pill { border: 1.5px solid rgba(255,255,255,.1); color: #6B7280; background: transparent; }
+#d2 .scope-pill.active { background: #3B6FE8; color: #fff; border-color: #3B6FE8; }
+#d2 .toggle-tr { background: rgba(255,255,255,.12); }
+#d2 .ritem::after { background: #E4E8F1; color: #0D1117; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+#d2 .section-header-bar { display: none; }
+#d2 .level-banner { display: none; }
+#d2 .autogen-preview-card { background: #232D40; border: 1px solid rgba(255,255,255,.08); }
+
+/* ══════════════════════════════════════
+   DIRECTION 3 — BLUEPRINT BOLD
+══════════════════════════════════════ */
+#d3 { background: #F5F7FF; }
+#d3 .rail { background: #1A1F3A; border-right: none; }
+#d3 .rail-logo .logo-icon { background: #3B6FE8; }
+#d3 .rail-logo .logo-text { color: #fff; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 1px; }
+#d3 .ritem { color: rgba(255,255,255,.4); }
+#d3 .ritem:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); }
+#d3 .ritem.active { background: #3B6FE8; color: #fff; }
+#d3 .rdivider { background: rgba(255,255,255,.08); }
+#d3 .topbar { background: #1A1F3A; border-bottom: none; padding: 0 32px; }
+#d3 .tb-title { color: #fff; font-size: 14px; font-weight: 500; font-family: 'DM Mono', monospace; letter-spacing: .5px; }
+#d3 .tb-sub { font-size: 11.5px; color: rgba(255,255,255,.4); margin-top: 1px; }
+#d3 .breadcrumb { color: rgba(255,255,255,.4); font-family: 'DM Mono', monospace; font-size: 12px; background: #1A1F3A; margin: 0 -28px; padding: 10px 28px; margin-bottom: 0; }
+#d3 .bc-item:hover { color: #7BA7FF; text-decoration: none; }
+#d3 .bc-cur { color: #fff; }
+#d3 .bc-sep { color: rgba(255,255,255,.2); }
+#d3 .content-scroll { padding-top: 0; }
+#d3 .btn-primary { background: #3B6FE8; color: #fff; border-radius: 8px; }
+#d3 .btn-primary:hover { background: #2F5DD4; }
+#d3 .btn-ghost { background: #fff; color: #1A1F3A; border: 1.5px solid #E0E4F0; }
+#d3 .btn-ghost:hover { border-color: #3B6FE8; color: #3B6FE8; }
+#d3 .btn-danger { background: #FEE8E8; color: #E85555; border: none; }
+#d3 .badge-blue { background: #EEF2FD; color: #3B6FE8; }
+#d3 .badge-green { background: #D4F5E9; color: #15975A; }
+#d3 .badge-peach { background: #FEE9D7; color: #C4620E; }
+#d3 .badge-muted { background: #ECEEF5; color: #7A7F9A; }
+/* level banner (blueprint specific) */
+#d3 .level-banner { display: flex; align-items: center; justify-content: space-between; background: #1A1F3A; margin: 0 -28px 28px; padding: 22px 28px; }
+#d3 .lb-title { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+#d3 .lb-meta { font-size: 12px; color: rgba(255,255,255,.45); margin-top: 3px; font-family: 'DM Mono', monospace; }
+#d3 .lb-stat { text-align: right; }
+#d3 .lb-stat-val { font-size: 28px; font-weight: 800; color: #3B6FE8; letter-spacing: -1px; }
+#d3 .lb-stat-label { font-size: 11px; color: rgba(255,255,255,.4); font-family: 'DM Mono', monospace; }
+#d3 .prog-card { background: #fff; border: 1.5px solid #E0E4F0; border-radius: 16px; }
+#d3 .prog-card:hover { border-color: #3B6FE8; box-shadow: 0 8px 30px rgba(59,111,232,.14); transform: translateY(-2px); }
+#d3 .prog-card .pc-abbr { font-size: 38px; color: #1A1F3A; }
+#d3 .prog-card .pc-full { color: #8890A8; }
+#d3 .prog-card .pc-arrow { color: #C7D5F9; }
+#d3 .prog-card:hover .pc-arrow { color: #3B6FE8; }
+#d3 .prog-card .pc-tag { position: absolute; top: 14px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: #3B6FE8; }
+#d3 .add-card { border: 2px dashed #C7D5F9; color: #3B6FE8; background: #F5F7FF; }
+#d3 .add-card:hover { background: #EEF2FD; }
+#d3 .card { background: #fff; border: 1.5px solid #E0E4F0; border-radius: 14px; }
+#d3 .list-table th { color: #8890A8; border-bottom: 2px solid #F0F2FA; font-size: 10.5px; }
+#d3 .list-table td { color: #1A1F3A; border-bottom: 1px solid #F5F7FF; }
+#d3 .list-table tr:last-child td { border: none; }
+#d3 .list-table tr:hover td { background: #FAFBFF; }
+#d3 .sem-card { background: #fff; border: 1.5px solid #E0E4F0; }
+#d3 .sem-card:hover { box-shadow: 0 6px 20px rgba(59,111,232,.12); border-color: #3B6FE8; }
+#d3 .sem-num { color: #1A1F3A; font-family: 'DM Mono', monospace; }
+#d3 .sem-year { color: #8890A8; font-family: 'DM Mono', monospace; font-size: 10.5px; }
+#d3 .sec-wrap { border: 1.5px solid #E0E4F0; }
+#d3 input, #d3 select { border: 1.5px solid #E0E4F0; background: #fff; color: #1A1F3A; }
+#d3 input:focus, #d3 select:focus { border-color: #3B6FE8; }
+#d3 label { color: #8890A8; }
+#d3 .inline-form { background: #fff; border: 1.5px solid #3B6FE8; }
+#d3 .info-banner.autogen { background: #EEF2FD; border: 1.5px solid #C7D5F9; }
+#d3 .info-banner.autogen .info-banner-icon { background: #3B6FE8; }
+#d3 .info-banner.global { background: #D4F5E9; border: 1.5px solid #A8EDD1; }
+#d3 .info-banner.global .info-banner-icon { background: #22C573; }
+#d3 .scope-pill { border: 1.5px solid #E0E4F0; color: #8890A8; background: #fff; }
+#d3 .scope-pill.active { background: #3B6FE8; color: #fff; border-color: #3B6FE8; }
+#d3 .toggle-tr { background: #E0E4F0; }
+#d3 .ritem::after { background: #fff; color: #1A1F3A; box-shadow: 0 4px 16px rgba(0,0,0,.12); border: 1px solid #E0E4F0; }
+/* index bar */
+#d3 .index-bar { display: flex; gap: 0; margin-bottom: 24px; padding-bottom: 1px; overflow-x: auto; border-bottom: 2px solid #E0E4F0; }
+#d3 .index-tab { padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer; color: #8890A8; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; font-family: 'DM Mono', monospace; transition: all .15s; }
+#d3 .index-tab:hover { color: #3B6FE8; }
+#d3 .index-tab.active { color: #3B6FE8; border-bottom-color: #3B6FE8; }
+/* section-level stats strip */
+#d3 .stats-strip { display: flex; gap: 12px; margin-bottom: 20px; }
+#d3 .stat-chip { background: #fff; border: 1.5px solid #E0E4F0; border-radius: 10px; padding: 12px 16px; display: flex; align-items: baseline; gap: 6px; }
+#d3 .stat-chip-val { font-size: 22px; font-weight: 800; color: #1A1F3A; letter-spacing: -1px; font-family: 'DM Mono', monospace; }
+#d3 .stat-chip-label { font-size: 11.5px; color: #8890A8; font-weight: 500; }
+#drawer { transform: translateX(420px); transition: transform .25s cubic-bezier(.4,0,.2,1); }
+#drawer-overlay { opacity: 0; }
+</style>
+</head>
+<body>
+
+<!-- DIRECTION SWITCHER -->
+<div class="dir-bar">
+  <span class="dir-bar-label">Direction</span>
+  <button class="dbtn active" onclick="switchDir(1,this)"><span class="dot" style="background:#E4E7F0;"></span> Light Rail</button>
+  <button class="dbtn" onclick="switchDir(2,this)"><span class="dot" style="background:#1C2333;border:1px solid #333;"></span> Dark Rail</button>
+  <button class="dbtn" onclick="switchDir(3,this)"><span class="dot" style="background:#1A1F3A;"></span> Blueprint</button>
+</div>
+
+<div class="dir-frame">
+
+<!-- ═══════ DIRECTION 1 ═══════ -->
+<div class="direction active" id="d1">
+  <nav class="rail" id="r1">
+    <div class="rail-logo">
+      <div class="logo-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></div>
+      <span class="logo-text">OptiGrit</span>
+    </div>
+    <div class="rail-nav">
+      <div class="ritem" data-tip="Dashboard"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><span class="ri-label">Dashboard</span></div>
+      <div class="ritem" data-tip="Courses"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div><span class="ri-label">Courses</span></div>
+      <div class="rdivider"></div>
+      <div class="ritem active" data-tip="Academic Structure"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div><span class="ri-label">Academic Structure</span><span class="ri-dot" style="background:#3B6FE8;"></span></div>
+      <div class="ritem" data-tip="Timetable"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div><span class="ri-label">Timetable</span></div>
+      <div class="ritem" data-tip="Results"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div><span class="ri-label">Results</span></div>
+    </div>
+    <div class="rdivider"></div>
+    <div class="rail-bottom">
+      <div class="ritem" data-tip="Profile"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div><span class="ri-label">Profile</span></div>
+      <div class="ritem" data-tip="Logout"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></div><span class="ri-label">Logout</span></div>
+    </div>
+  </nav>
+  <div class="main-area">
+    <div class="topbar">
+      <div class="tb-left">
+        <div><div class="tb-title">Academic Structure</div><div class="tb-sub">Manage programs, batches, semesters and sections</div></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="width:32px;height:32px;border-radius:50%;background:#EEF2FD;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#3B6FE8;">A</div>
+      </div>
+    </div>
+    <div class="content-scroll" id="d1-content"></div>
+  </div>
+</div>
+
+<!-- ═══════ DIRECTION 2 ═══════ -->
+<div class="direction" id="d2">
+  <nav class="rail" id="r2">
+    <div class="rail-logo">
+      <div class="logo-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></div>
+      <span class="logo-text">OptiGrit</span>
+    </div>
+    <div class="rail-nav">
+      <div class="ritem" data-tip="Dashboard"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><span class="ri-label">Dashboard</span></div>
+      <div class="ritem" data-tip="Courses"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div><span class="ri-label">Courses</span></div>
+      <div class="rdivider"></div>
+      <div class="ritem active" data-tip="Academic Structure"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div><span class="ri-label">Academic Structure</span></div>
+      <div class="ritem" data-tip="Timetable"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div><span class="ri-label">Timetable</span></div>
+      <div class="ritem" data-tip="Results"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div><span class="ri-label">Results</span></div>
+    </div>
+    <div class="rdivider"></div>
+    <div class="rail-bottom">
+      <div class="ritem" data-tip="Profile"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div><span class="ri-label">Profile</span></div>
+      <div class="ritem" data-tip="Logout"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></div><span class="ri-label">Logout</span></div>
+    </div>
+  </nav>
+  <div class="main-area">
+    <div class="topbar">
+      <div class="tb-left"><div><div class="tb-title">Academic Structure</div><div class="tb-sub">Manage programs, batches, semesters and sections</div></div></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(59,111,232,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#7BA7FF;">A</div>
+      </div>
+    </div>
+    <div class="content-scroll" id="d2-content"></div>
+  </div>
+</div>
+
+<!-- ═══════ DIRECTION 3 ═══════ -->
+<div class="direction" id="d3">
+  <nav class="rail" id="r3">
+    <div class="rail-logo">
+      <div class="logo-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></div>
+      <span class="logo-text">OPTIGRIT</span>
+    </div>
+    <div class="rail-nav">
+      <div class="ritem" data-tip="Dashboard"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><span class="ri-label">Dashboard</span></div>
+      <div class="ritem" data-tip="Courses"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div><span class="ri-label">Courses</span></div>
+      <div class="rdivider"></div>
+      <div class="ritem active" data-tip="Academic Structure"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div><span class="ri-label">Academic Structure</span></div>
+      <div class="ritem" data-tip="Timetable"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div><span class="ri-label">Timetable</span></div>
+      <div class="ritem" data-tip="Results"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div><span class="ri-label">Results</span></div>
+    </div>
+    <div class="rdivider"></div>
+    <div class="rail-bottom">
+      <div class="ritem" data-tip="Profile"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div><span class="ri-label">Profile</span></div>
+      <div class="ritem" data-tip="Logout"><div class="ri-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></div><span class="ri-label">Logout</span></div>
+    </div>
+  </nav>
+  <div class="main-area">
+    <div class="topbar">
+      <div class="tb-left"><div><div class="tb-title">ACADEMIC / STRUCTURE</div><div class="tb-sub">programs · batches · semesters · sections</div></div></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="width:32px;height:32px;border-radius:8px;background:#3B6FE8;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;font-family:'DM Mono',monospace;">A</div>
+      </div>
+    </div>
+    <div class="content-scroll" id="d3-content"></div>
+  </div>
+</div>
+
+</div><!-- /dir-frame -->
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:24px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;background:#1C1F2E;color:#fff;"></div>
+
+<!-- CRUD DRAWER -->
+<div id="drawer-overlay" onclick="closeDrawer()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;backdrop-filter:blur(2px);transition:opacity .2s;"></div>
+<div id="drawer" style="display:none;position:fixed;top:0;right:0;bottom:0;width:400px;background:#fff;z-index:600;box-shadow:-8px 0 40px rgba(0,0,0,.15);flex-direction:column;overflow:hidden;">
+  <div style="padding:20px 24px;border-bottom:1.5px solid #E0E4F0;display:flex;align-items:center;justify-content:space-between;background:#1A1F3A;">
+    <div>
+      <div id="drawer-title" style="font-size:16px;font-weight:700;color:#fff;"></div>
+      <div id="drawer-sub" style="font-size:12px;color:rgba(255,255,255,.45);margin-top:2px;font-family:'DM Mono',monospace;"></div>
+    </div>
+    <button onclick="closeDrawer()" style="background:rgba(255,255,255,.1);border:none;width:32px;height:32px;border-radius:8px;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;">×</button>
+  </div>
+  <div id="drawer-body" style="flex:1;overflow-y:auto;padding:24px;"></div>
+  <div style="padding:16px 24px;border-top:1.5px solid #E0E4F0;display:flex;gap:10px;background:#FAFBFF;">
+    <button id="drawer-save" onclick="saveDrawer()" style="flex:1;padding:10px;border-radius:9px;background:#3B6FE8;color:#fff;border:none;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">Save</button>
+    <button onclick="closeDrawer()" style="padding:10px 18px;border-radius:9px;background:transparent;color:#8890A8;border:1.5px solid #E0E4F0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Cancel</button>
+    <button id="drawer-delete" style="display:none;padding:10px 16px;border-radius:9px;background:#FEE8E8;color:#E85555;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;" onclick="deleteDrawerEntity()">Delete</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+let progData = [
+  {abbr:'BTech', full:'Bachelor of Technology', dept:'Engineering', years:4, batches:6, color:'#3B6FE8'},
+  {abbr:'MBA',   full:'Master of Business Admin', dept:'Management', years:2, batches:3, color:'#7C5CE8'},
+  {abbr:'MTech', full:'Master of Technology', dept:'Engineering (PG)', years:2, batches:2, color:'#22C573'},
+  {abbr:'BCA',   full:'Bachelor of Comp. Apps', dept:'Computer Science', years:3, batches:4, color:'#F08C3B'},
+];
+let batchData = [
+  {name:'BTech 2022–26', prog:'BTech', start:2022, end:2026, students:240, status:'Active'},
+  {name:'BTech 2021–25', prog:'BTech', start:2021, end:2025, students:218, status:'Active'},
+  {name:'BTech 2020–24', prog:'BTech', start:2020, end:2024, students:195, status:'Graduating'},
+];
+const semColors = ['#3B6FE8','#7C5CE8','#22C573','#F08C3B','#E85555','#3B6FE8','#7C5CE8','#22C573'];
+let sectionsData = [
+  {name:'Section A', strength:60, teacher:'Dr. Ramesh Kumar', global:false},
+  {name:'Section B', strength:60, teacher:'Prof. Anita Singh', global:false},
+  {name:'Section C', strength:60, teacher:'—', global:false},
+  {name:'Section D', strength:60, teacher:'Dr. Vikram Nair', global:false},
+];
+let globalSectionsOn = false;
+let currentScope = 'all';
+let autogenOn = false;
+let generatedSems = buildSemList(4,'odd-even',2022);
+let v1Stack = ['Programs'];
+const levels = ['programs','batches','semesters','sections'];
+let currentDir = 1;
+
+function buildSemList(years, pattern, startYear) {
+  const total = years * 2;
+  const types = pattern === 'odd-even' ? ['Odd','Even'] : ['',''];
+  return Array.from({length:total}, (_,i) => {
+    const yr = startYear + Math.floor(i/2);
+    return {num:i+1, type:types[i%2], acYear:`${yr}–${String(yr+1).slice(2)}`};
+  });
+}
+
+// ══════════════════════════════════════
+// DIRECTION SWITCHER
+// ══════════════════════════════════════
+function switchDir(n, btn) {
+  document.querySelectorAll('.direction').forEach(d=>d.classList.remove('active'));
+  document.querySelectorAll('.dbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('d'+n).classList.add('active');
+  btn.classList.add('active');
+  currentDir = n;
+  renderLevel();
+}
+
+function filterIndexTab(el, key) {
+  document.querySelectorAll('#d3-content .index-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(key !== 'all') {
+    const p = progData.find(p=>p.abbr===key);
+    if(p) drillDown(p.abbr, 'batches');
+  }
+}
+
+function contentEl() { return document.getElementById('d'+currentDir+'-content'); }
+function dirEl() { return document.getElementById('d'+currentDir); }
+
+// ══════════════════════════════════════
+// RENDER LEVEL
+// ══════════════════════════════════════
+function renderLevel() {
+  const level = levels[v1Stack.length - 1];
+  const el = contentEl();
+  el.innerHTML = '';
+  // Blueprint breadcrumb lives outside scroll
+  renderBreadcrumb();
+  if(level==='programs') renderPrograms();
+  else if(level==='batches') renderBatches();
+  else if(level==='semesters') renderSemesters();
+  else if(level==='sections') renderSections();
+}
+
+function renderBreadcrumb() {
+  const el = contentEl();
+  const bc = document.createElement('div');
+  bc.className = 'breadcrumb';
+  v1Stack.forEach((item,i) => {
+    if(i>0){const s=document.createElement('span');s.className='bc-sep';s.textContent=' › ';bc.appendChild(s);}
+    const s=document.createElement('span');
+    if(i===v1Stack.length-1){s.className='bc-cur';s.textContent=item;}
+    else{s.className='bc-item';s.textContent=item;s.onclick=(()=>{const idx=i;return()=>bcPop(idx);})();}
+    bc.appendChild(s);
+  });
+  el.appendChild(bc);
+}
+
+function bcPop(idx) {
+  v1Stack = v1Stack.slice(0, idx+1);
+  renderLevel();
+}
+
+function drillDown(name, level) {
+  v1Stack.push(name);
+  renderLevel();
+}
+
+// ══════════════════════════════════════
+// LEVEL 0 — PROGRAMS
+// ══════════════════════════════════════
+function renderPrograms() {
+  const el = contentEl();
+  const isBlueprint = currentDir === 3;
+
+  if(isBlueprint) {
+    const banner = document.createElement('div');
+    banner.className = 'level-banner';
+    banner.innerHTML = `
+      <div>
+        <div class="lb-title">Programs</div>
+        <div class="lb-meta">${progData.length} programs configured · Academic year 2025–26</div>
+      </div>
+      <div style="display:flex;gap:24px;">
+        ${progData.map(p=>`<div class="lb-stat"><div class="lb-stat-val">${p.batches}</div><div class="lb-stat-label">${p.abbr} batches</div></div>`).join('')}
+      </div>`;
+    el.appendChild(banner);
+    // index bar
+    const idx = document.createElement('div');
+    idx.className = 'index-bar';
+    idx.innerHTML = `<div class="index-tab active" onclick="filterIndexTab(this,'all')">All Programs</div>${progData.map(p=>`<div class="index-tab" onclick="filterIndexTab(this,'${p.abbr}')">${p.abbr}</div>`).join('')}`;
+    el.appendChild(idx);
+  } else {
+    // header row
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;';
+    hdr.innerHTML = `<div><div style="font-size:16px;font-weight:700;">All Programs</div><div style="font-size:12.5px;color:inherit;opacity:.5;margin-top:2px;">${progData.length} programs</div></div>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.innerHTML = `<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg> New Program`;
+    hdr.appendChild(addBtn);
+    el.appendChild(hdr);
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  progData.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'prog-card';
+    if(isBlueprint) {
+      card.innerHTML = `
+        <div style="position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 16px 0 60px;background:${p.color}18;"></div>
+        <div class="pc-tag" style="background:${p.color};"></div>
+        <div class="pc-abbr" style="color:${p.color};">${p.abbr}</div>
+        <div class="pc-full">${p.full}</div>
+        <div class="pc-meta">
+          <span class="badge badge-blue">${p.years}yr</span>
+          <span class="badge badge-muted">${p.batches} batches</span>
+        </div>
+        <div class="pc-arrow" style="color:${p.color}40;margin-top:12px;">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+        </div>`;
+    } else {
+      card.innerHTML = `
+        <div style="position:absolute;top:0;left:0;right:0;height:4px;background:${p.color};border-radius:14px 14px 0 0;"></div>
+        <div style="padding-top:4px;">
+          <div class="pc-abbr">${p.abbr}</div>
+          <div class="pc-full">${p.full}</div>
+          <div class="pc-meta">
+            <span class="badge badge-blue">${p.years} yrs</span>
+            <span class="badge badge-muted">${p.batches} batches</span>
+          </div>
+        </div>
+        <div class="pc-arrow" style="margin-top:12px;"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>`;
+    }
+    card.onclick = () => drillDown(p.abbr, 'batches');
+    if(isBlueprint) {
+      // Edit button overlay on hover
+      const editBtn = document.createElement('button');
+      editBtn.style.cssText = 'position:absolute;bottom:14px;right:14px;padding:4px 10px;border-radius:6px;background:#F5F7FF;border:1.5px solid #E0E4F0;font-size:11.5px;font-weight:600;color:#3B6FE8;cursor:pointer;opacity:0;transition:opacity .15s;z-index:2;font-family:inherit;';
+      editBtn.textContent = 'Edit';
+      editBtn.onclick = (e) => { e.stopPropagation(); openDrawer('program', p, progData.indexOf(p)); };
+      card.addEventListener('mouseenter', () => editBtn.style.opacity = '1');
+      card.addEventListener('mouseleave', () => editBtn.style.opacity = '0');
+      card.appendChild(editBtn);
+    }
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('div');
+  addCard.className = 'add-card';
+  addCard.innerHTML = `<svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg><span>New Program</span>`;
+  addCard.onclick = () => openDrawer('program');
+  grid.appendChild(addCard);
+  el.appendChild(grid);
+
+  if(isBlueprint) {
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.style.cssText = 'margin-top:20px;';
+    addBtn.innerHTML = `<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg> Add Program`;
+    addBtn.onclick = () => openDrawer('program');
+    el.appendChild(addBtn);
+  }
+}
+
+// ══════════════════════════════════════
+// LEVEL 1 — BATCHES
+// ══════════════════════════════════════
+function renderBatches() {
+  const el = contentEl();
+  const prog = v1Stack[1];
+  const isBlueprint = currentDir === 3;
+
+  if(isBlueprint) {
+    const banner = document.createElement('div');
+    banner.className = 'level-banner';
+    banner.innerHTML = `
+      <div>
+        <div class="lb-title">${prog}</div>
+        <div class="lb-meta">batches · year cohorts</div>
+      </div>
+      <div style="display:flex;gap:24px;">
+        <div class="lb-stat"><div class="lb-stat-val">${batchData.length}</div><div class="lb-stat-label">batches</div></div>
+        <div class="lb-stat"><div class="lb-stat-val">653</div><div class="lb-stat-label">total students</div></div>
+      </div>`;
+    el.appendChild(banner);
+  } else {
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;';
+    hdr.innerHTML = `<div><span class="badge badge-blue" style="margin-bottom:8px;display:inline-flex;">${prog}</span><div style="font-size:16px;font-weight:700;margin-top:4px;">Batches</div><div style="font-size:12.5px;opacity:.5;margin-top:2px;">Year-based cohorts</div></div>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.innerHTML = `<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg> New Batch`;
+    hdr.appendChild(addBtn);
+    el.appendChild(hdr);
+  }
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.overflow = 'hidden';
+  if(isBlueprint) card.style.marginTop = '24px';
+
+  let tableHTML = `<table class="list-table"><thead><tr><th>Batch</th><th>Year Range</th><th>Semesters</th><th>Students</th><th>Status</th><th></th></tr></thead><tbody>`;
+  batchData.forEach((b, i) => {
+    const statusBadge = b.status==='Active'?'badge-green':b.status==='Graduating'?'badge-peach':'badge-muted';
+    tableHTML += `<tr>
+      <td><span style="font-weight:700;">${b.name}</span></td>
+      <td style="font-family:${currentDir===3?"'DM Mono',monospace":'inherit'};font-size:12.5px;">${b.start}–${b.end}</td>
+      <td><span class="badge badge-blue">8 sem</span></td>
+      <td>${b.students}</td>
+      <td><span class="badge ${statusBadge}">${b.status}</span></td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="drillDown('${b.name}','semesters')">Semesters →</button>
+        <button class="btn btn-ghost btn-sm" onclick="openDrawer('batch',batchData[${i}],${i})">Edit</button>
+      </div></td>
+    </tr>`;
+  });
+  tableHTML += '</tbody></table>';
+  card.innerHTML = tableHTML;
+  el.appendChild(card);
+
+  if(isBlueprint) {
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.style.marginTop = '16px';
+    addBtn.innerHTML = `+ New Batch`;
+    addBtn.onclick = () => openDrawer('batch', {prog: v1Stack[1]||'BTech', status:'Active'});
+    el.appendChild(addBtn);
+  }
+}
+
+// ══════════════════════════════════════
+// LEVEL 2 — SEMESTERS
+// ══════════════════════════════════════
+function renderSemesters() {
+  const el = contentEl();
+  const batch = v1Stack[2];
+  const isBlueprint = currentDir === 3;
+
+  if(isBlueprint) {
+    const banner = document.createElement('div');
+    banner.className = 'level-banner';
+    banner.innerHTML = `
+      <div>
+        <div class="lb-title">Semesters</div>
+        <div class="lb-meta">${batch} · ${generatedSems.length} total</div>
+      </div>
+      <div class="lb-stat"><div class="lb-stat-val">${generatedSems.length}</div><div class="lb-stat-label">semesters</div></div>`;
+    el.appendChild(banner);
+  } else {
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;';
+    hdr.innerHTML = `<div><span class="badge badge-blue" style="margin-bottom:8px;display:inline-flex;">${batch}</span><div style="font-size:16px;font-weight:700;margin-top:4px;">Semesters</div><div style="font-size:12.5px;opacity:.5;margin-top:2px;">${generatedSems.length} semesters configured</div></div>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-ghost';
+    addBtn.innerHTML = `+ Add Manually`;
+    hdr.appendChild(addBtn);
+    el.appendChild(hdr);
+  }
+
+  // Auto-gen banner
+  const agBanner = document.createElement('div');
+  agBanner.className = 'info-banner autogen';
+  agBanner.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="info-banner-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+      <div>
+        <div style="font-size:13px;font-weight:700;${currentDir===1?'color:#3B6FE8':currentDir===2?'color:#7BA7FF':'color:#3B6FE8'}">Auto-generate semesters</div>
+        <div style="font-size:12px;opacity:.6;margin-top:1px;">Creates all semesters from program duration &amp; pattern</div>
+      </div>
+    </div>
+    <label class="toggle-sw"><input type="checkbox" id="ag-tog-${currentDir}" onchange="toggleAG(this.checked)"/><span class="toggle-tr"><span class="toggle-th"></span></span></label>`;
+  el.appendChild(agBanner);
+
+  // AG Config
+  const agConfig = document.createElement('div');
+  agConfig.id = `ag-cfg-${currentDir}`;
+  agConfig.style.display = 'none';
+  agConfig.style.cssText = `display:none;padding:16px;border-radius:12px;margin-bottom:16px;border:1.5px solid ${currentDir===2?'rgba(59,111,232,.3)':'#C7D5F9'};background:${currentDir===2?'#1A2540':'#F5F8FF'};`;
+  agConfig.innerHTML = `
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:12px;${currentDir===2?'color:#94A3C8':'color:#1C1F2E'}">Generation Settings</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <div style="flex:1;min-width:120px;"><label>Duration</label>
+        <select id="ag-dur-${currentDir}" onchange="previewAG()" style="${currentDir===2?'background:#1C2333;border-color:rgba(255,255,255,.1);color:#E4E8F1':''};font-family:inherit;">
+          <option value="2">2 years (4 sem)</option><option value="3">3 years (6 sem)</option>
+          <option value="4" selected>4 years (8 sem)</option><option value="5">5 years (10 sem)</option>
+        </select></div>
+      <div style="flex:1;min-width:120px;"><label>Pattern</label>
+        <select id="ag-pat-${currentDir}" onchange="previewAG()" style="${currentDir===2?'background:#1C2333;border-color:rgba(255,255,255,.1);color:#E4E8F1':''};font-family:inherit;">
+          <option value="odd-even">Odd / Even</option><option value="numbered">Numbered</option>
+        </select></div>
+      <div style="flex:1;min-width:110px;"><label>Start Year</label>
+        <input type="number" id="ag-yr-${currentDir}" value="2022" oninput="previewAG()" style="${currentDir===2?'background:#1C2333;border-color:rgba(255,255,255,.1);color:#E4E8F1':''}"/></div>
+    </div>
+    <div id="ag-preview-${currentDir}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:14px;"></div>
+    <button class="btn btn-primary btn-sm" onclick="confirmAG()">
+      <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+      Confirm &amp; Generate
+    </button>`;
+  el.appendChild(agConfig);
+
+  // Sem grid
+  const grid = document.createElement('div');
+  grid.className = 'sem-grid';
+  grid.id = `sem-grid-${currentDir}`;
+  renderSemGrid(grid);
+  el.appendChild(grid);
+}
+
+function renderSemGrid(grid) {
+  grid.innerHTML = '';
+  generatedSems.forEach((s,i) => {
+    const c = document.createElement('div');
+    c.className = 'sem-card';
+    c.style.borderTop = `3px solid ${semColors[i%8]}`;
+    c.innerHTML = `
+      <div class="sem-type" style="color:${semColors[i%8]};">${s.type||'Sem'}</div>
+      <div class="sem-num">${s.num}</div>
+      <div class="sem-year">${s.acYear}</div>`;
+    c.onclick = () => drillDown('Semester '+s.num, 'sections');
+    if(currentDir === 3) {
+      const editBtn = document.createElement('button');
+      editBtn.style.cssText = 'margin-top:8px;width:100%;padding:4px 0;border-radius:6px;background:#F5F7FF;border:1.5px solid #E0E4F0;font-size:11px;font-weight:600;color:#3B6FE8;cursor:pointer;opacity:0;transition:opacity .15s;font-family:inherit;';
+      editBtn.textContent = 'Edit';
+      editBtn.onclick = (e) => { e.stopPropagation(); openDrawer('semester', s, i); };
+      c.addEventListener('mouseenter', () => editBtn.style.opacity='1');
+      c.addEventListener('mouseleave', () => editBtn.style.opacity='0');
+      c.appendChild(editBtn);
+    }
+    grid.appendChild(c);
+  });
+  const add = document.createElement('div');
+  add.className = 'sem-card add-card';
+  add.style.cssText = 'min-height:80px;font-size:12px;';
+  add.innerHTML = `<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg> Add`;
+  add.onclick = () => openDrawer('semester');
+  grid.appendChild(add);
+}
+
+function toggleAG(on) {
+  const cfg = document.getElementById(`ag-cfg-${currentDir}`);
+  if(cfg) cfg.style.display = on ? 'block' : 'none';
+  if(on) previewAG();
+}
+
+function previewAG() {
+  const years = parseInt(document.getElementById(`ag-dur-${currentDir}`)?.value||4);
+  const pat = document.getElementById(`ag-pat-${currentDir}`)?.value||'odd-even';
+  const yr = parseInt(document.getElementById(`ag-yr-${currentDir}`)?.value||2022);
+  const sems = buildSemList(years, pat, yr);
+  const pv = document.getElementById(`ag-preview-${currentDir}`);
+  if(!pv) return;
+  pv.innerHTML = sems.map((s,i)=>`
+    <div style="padding:8px 10px;border-radius:8px;border:1.5px solid ${semColors[i%8]}40;background:${semColors[i%8]}12;border-top:2.5px solid ${semColors[i%8]};">
+      <div style="font-size:10px;font-weight:700;color:${semColors[i%8]};text-transform:uppercase;">${s.type||'Sem'}</div>
+      <div style="font-size:14px;font-weight:800;${currentDir===2?'color:#E4E8F1':'color:#1C1F2E'}">Sem ${s.num}</div>
+      <div style="font-size:10.5px;opacity:.5;${currentDir===3?"font-family:'DM Mono',monospace":''}">${s.acYear}</div>
+    </div>`).join('');
+  generatedSems = sems;
+}
+
+function confirmAG() {
+  const grid = document.getElementById(`sem-grid-${currentDir}`);
+  if(grid) renderSemGrid(grid);
+  const tog = document.getElementById(`ag-tog-${currentDir}`);
+  if(tog) tog.checked = false;
+  const cfg = document.getElementById(`ag-cfg-${currentDir}`);
+  if(cfg) cfg.style.display = 'none';
+  showToast(`✓ ${generatedSems.length} semesters generated`);
+}
+
+// ══════════════════════════════════════
+// LEVEL 3 — SECTIONS
+// ══════════════════════════════════════
+function renderSections() {
+  const el = contentEl();
+  const sem = v1Stack[3];
+  const isBlueprint = currentDir === 3;
+
+  if(isBlueprint) {
+    const banner = document.createElement('div');
+    banner.className = 'level-banner';
+    banner.innerHTML = `
+      <div>
+        <div class="lb-title">Sections</div>
+        <div class="lb-meta">${sem} · ${sectionsData.length} sections</div>
+      </div>
+      <div style="display:flex;gap:24px;">
+        <div class="lb-stat"><div class="lb-stat-val">${sectionsData.reduce((a,s)=>a+s.strength,0)}</div><div class="lb-stat-label">total seats</div></div>
+        <div class="lb-stat"><div class="lb-stat-val">${sectionsData.length}</div><div class="lb-stat-label">sections</div></div>
+      </div>`;
+    el.appendChild(banner);
+
+    // Stats strip
+    const strip = document.createElement('div');
+    strip.className = 'stats-strip';
+    strip.style.cssText = 'margin-top:24px;';
+    sectionsData.forEach((s,i) => {
+      const colors = ['#3B6FE8','#7C5CE8','#22C573','#F08C3B'];
+      strip.innerHTML += `<div class="stat-chip" style="border-top:3px solid ${colors[i%4]};">
+        <div class="stat-chip-val">${s.strength}</div>
+        <div class="stat-chip-label">${s.name}</div>
+      </div>`;
+    });
+    el.appendChild(strip);
+  } else {
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;';
+    hdr.innerHTML = `<div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+        <span class="badge badge-blue">${sem}</span>
+        ${globalSectionsOn?'<span class="badge badge-green">Global</span>':''}
+      </div>
+      <div style="font-size:16px;font-weight:700;">Sections</div>
+      <div style="font-size:12.5px;opacity:.5;margin-top:2px;">${sectionsData.length} sections · ${sectionsData.reduce((a,s)=>a+s.strength,0)} total seats</div>
+    </div>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.innerHTML = `+ New Section`;
+    addBtn.onclick = () => {
+      const form = document.getElementById(`sec-form-${currentDir}`);
+      if(form) form.style.display = form.style.display==='none'?'flex':'none';
+    };
+    hdr.appendChild(addBtn);
+    el.appendChild(hdr);
+  }
+
+  // Global sections banner
+  const gBanner = document.createElement('div');
+  gBanner.className = 'info-banner global';
+  gBanner.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="info-banner-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></div>
+      <div>
+        <div style="font-size:13px;font-weight:700;${currentDir===2?'color:#4ADE80':'color:#15975A'}">Apply same sections across all semesters</div>
+        <div style="font-size:12px;opacity:.6;margin-top:1px;">Copy this section layout to every semester in the batch</div>
+      </div>
+    </div>
+    <label class="toggle-sw"><input type="checkbox" id="gs-tog-${currentDir}" ${globalSectionsOn?'checked':''} onchange="toggleGlobal(this.checked)"/><span class="toggle-tr" style="${globalSectionsOn?'background:#22C573':''}"><span class="toggle-th"></span></span></label>`;
+  el.appendChild(gBanner);
+
+  // Scope selector
+  const scope = document.createElement('div');
+  scope.id = `scope-${currentDir}`;
+  scope.style.display = globalSectionsOn ? 'block' : 'none';
+  scope.style.cssText += `padding:14px 16px;border-radius:12px;margin-bottom:14px;border:1.5px solid ${currentDir===2?'rgba(34,197,115,.25)':'#A8EDD1'};background:${currentDir===2?'rgba(34,197,115,.06)':'#EDFAF4'};`;
+  scope.innerHTML = `
+    <div style="font-size:11.5px;font-weight:700;opacity:.5;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;">Apply to</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="scope-pill ${currentScope==='all'?'active':''}" onclick="setScope('all',this)">All ${generatedSems.length} semesters</div>
+      <div class="scope-pill ${currentScope==='odd'?'active':''}" onclick="setScope('odd',this)">Odd only</div>
+      <div class="scope-pill ${currentScope==='even'?'active':''}" onclick="setScope('even',this)">Even only</div>
+      <div class="scope-pill ${currentScope==='custom'?'active':''}" onclick="setScope('custom',this)">Custom…</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;background:${currentDir===2?'rgba(255,255,255,.05)':'rgba(0,0,0,.04)'};font-size:12.5px;${currentDir===2?'color:#6B7280':'color:#7A7F9A'};">
+      <span>Sections <b>${sectionsData.map(s=>s.name.replace('Section ','')).join(', ')}</b> → <b>all ${generatedSems.length} semesters</b></span>
+      <button class="btn btn-primary btn-sm" onclick="applyGlobal()">Apply Now</button>
+    </div>`;
+  el.appendChild(scope);
+
+  // Add section form
+  const form = document.createElement('div');
+  form.className = 'inline-form';
+  form.id = `sec-form-${currentDir}`;
+  form.style.display = 'none';
+  form.innerHTML = `
+    <div class="ifield"><label>Section Name</label><input id="new-sec-${currentDir}" placeholder="Section E" /></div>
+    <div class="ifield" style="max-width:120px;"><label>Max Strength</label><input type="number" placeholder="60" /></div>
+    <div class="ifield" style="max-width:150px;"><label>Class Teacher</label><input placeholder="Assign later" /></div>
+    <div style="display:flex;gap:8px;padding-top:18px;">
+      <button class="btn btn-primary btn-sm" onclick="addSection()">Add</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('sec-form-${currentDir}').style.display='none'">Cancel</button>
+    </div>`;
+  el.appendChild(form);
+
+  if(isBlueprint) {
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.style.cssText = 'margin-bottom:16px;';
+    addBtn.innerHTML = `+ New Section`;
+    addBtn.onclick = () => openDrawer('section');
+    el.appendChild(addBtn);
+  }
+
+  // Table
+  const secWrap = document.createElement('div');
+  secWrap.className = 'card sec-wrap';
+  secWrap.id = `sec-tbl-${currentDir}`;
+  renderSecTable(secWrap);
+  el.appendChild(secWrap);
+}
+
+function renderSecTable(wrap) {
+  const rowColors = [['#EEF2FD','#3B6FE8'],['#EDE9FD','#7C5CE8'],['#D4F5E9','#22C573'],['#FEE9D7','#F08C3B']];
+  let html = `<table class="list-table"><thead><tr><th></th><th>Section</th><th>Seats</th><th>Teacher</th><th>Scope</th><th></th></tr></thead><tbody>`;
+  sectionsData.forEach((s,i) => {
+    const [bg,fg] = rowColors[i%4];
+    html += `<tr>
+      <td style="color:${currentDir===2?'rgba(255,255,255,.15)':'#CBD5E0'};font-size:16px;">⠿</td>
+      <td><div style="display:flex;align-items:center;gap:9px;">
+        <div style="width:28px;height:28px;border-radius:7px;background:${bg};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:${fg};">${s.name.split(' ').pop()}</div>
+        <span style="font-weight:600;">${s.name}</span>
+      </div></td>
+      <td>${s.strength}</td>
+      <td style="opacity:.6;font-size:12.5px;">${s.teacher}</td>
+      <td>${s.global?'<span class="badge badge-green">All sems</span>':'<span class="badge badge-muted">This sem</span>'}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openDrawer('section',sectionsData[${i}],${i})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="removeSection(${i})">✕</button>
+      </div></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function toggleGlobal(on) {
+  globalSectionsOn = on;
+  const scope = document.getElementById(`scope-${currentDir}`);
+  if(scope) scope.style.display = on ? 'block' : 'none';
+  const tr = document.querySelector(`#gs-tog-${currentDir} + .toggle-tr`);
+  if(tr) tr.style.background = on ? '#22C573' : '';
+  const tbl = document.getElementById(`sec-tbl-${currentDir}`);
+  if(tbl) renderSecTable(tbl);
+}
+
+function setScope(scope, el) {
+  currentScope = scope;
+  document.querySelectorAll('.scope-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function applyGlobal() {
+  sectionsData = sectionsData.map(s=>({...s, global:true}));
+  const tbl = document.getElementById(`sec-tbl-${currentDir}`);
+  if(tbl) renderSecTable(tbl);
+  showToast('✓ Sections applied across all semesters');
+}
+
+function addSection() {
+  const input = document.getElementById(`new-sec-${currentDir}`);
+  if(!input||!input.value.trim()) return;
+  sectionsData.push({name:input.value.trim(), strength:60, teacher:'—', global:globalSectionsOn});
+  input.value = '';
+  const tbl = document.getElementById(`sec-tbl-${currentDir}`);
+  if(tbl) renderSecTable(tbl);
+}
+
+function removeSection(i) {
+  sectionsData.splice(i,1);
+  const tbl = document.getElementById(`sec-tbl-${currentDir}`);
+  if(tbl) renderSecTable(tbl);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.style.opacity='0', 2200);
+}
+
+// Tweaks
+window.addEventListener('message', e => {
+  if(e.data?.type==='__activate_edit_mode') document.getElementById('tweaks').style.display='block';
+  if(e.data?.type==='__deactivate_edit_mode') document.getElementById('tweaks').style.display='none';
+});
+window.parent.postMessage({type:'__edit_mode_available'},'*');
+
+// ══════════════════════════════════════
+// DRAWER — CRUD
+// ══════════════════════════════════════
+let drawerCtx = null; // {type, index, data}
+
+const drawerFields = {
+  program: [
+    {id:'abbr',    label:'Short Code',       placeholder:'BTech', required:true},
+    {id:'full',    label:'Full Name',         placeholder:'Bachelor of Technology', required:true},
+    {id:'dept',    label:'Department',        placeholder:'Engineering'},
+    {id:'years',   label:'Duration (years)',  placeholder:'4', type:'number'},
+    {id:'color',   label:'Accent Color',      type:'color'},
+  ],
+  batch: [
+    {id:'name',     label:'Batch Label',      placeholder:'BTech 2024–28', required:true},
+    {id:'prog',     label:'Program',          type:'select', options:()=>progData.map(p=>p.abbr)},
+    {id:'start',    label:'Start Year',       placeholder:'2024', type:'number'},
+    {id:'end',      label:'End Year',         placeholder:'2028', type:'number'},
+    {id:'students', label:'Max Intake',       placeholder:'240',  type:'number'},
+    {id:'status',   label:'Status',           type:'select', options:()=>['Active','Graduating','Completed']},
+  ],
+  semester: [
+    {id:'type',    label:'Type',   type:'select', options:()=>['Odd','Even']},
+    {id:'acYear',  label:'Academic Year', placeholder:'2024–25', required:true},
+  ],
+  section: [
+    {id:'name',     label:'Section Name',  placeholder:'Section E', required:true},
+    {id:'strength', label:'Max Strength',  placeholder:'60', type:'number'},
+    {id:'teacher',  label:'Class Teacher', placeholder:'Assign later'},
+  ],
+};
+
+const drawerTitles = {
+  program:  ['New Program',  'Edit Program'],
+  batch:    ['New Batch',    'Edit Batch'],
+  semester: ['New Semester', 'Edit Semester'],
+  section:  ['New Section',  'Edit Section'],
+};
+
+function openDrawer(type, existingData, index) {
+  if(currentDir !== 3) return; // Blueprint only
+  drawerCtx = {type, index: index ?? -1, data: existingData ? {...existingData} : {}};
+  const isEdit = index !== undefined && index >= 0;
+  document.getElementById('drawer-title').textContent = drawerTitles[type][isEdit ? 1 : 0];
+  document.getElementById('drawer-sub').textContent = type.toUpperCase() + ' · ' + (isEdit ? 'update existing' : 'create new');
+  document.getElementById('drawer-delete').style.display = isEdit ? 'inline-flex' : 'none';
+  document.getElementById('drawer-save').textContent = isEdit ? 'Save Changes' : 'Create';
+
+  const body = document.getElementById('drawer-body');
+  const fields = drawerFields[type];
+  body.innerHTML = fields.map(f => {
+    const val = existingData ? (existingData[f.id] ?? '') : '';
+    if(f.type === 'select') {
+      const opts = f.options().map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join('');
+      return `<div style="margin-bottom:16px;">
+        <label style="font-size:11.5px;font-weight:700;color:#8890A8;display:block;margin-bottom:6px;">${f.label}</label>
+        <select id="df-${f.id}" style="width:100%;padding:9px 12px;border-radius:9px;border:1.5px solid #E0E4F0;font-size:13px;font-family:inherit;outline:none;color:#1A1F3A;background:#fff;">${opts}</select>
+      </div>`;
+    }
+    if(f.type === 'color') {
+      return `<div style="margin-bottom:16px;">
+        <label style="font-size:11.5px;font-weight:700;color:#8890A8;display:block;margin-bottom:8px;">${f.label}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['#3B6FE8','#7C5CE8','#22C573','#F08C3B','#E85555','#0EA5E9','#EC4899','#14B8A6'].map(c=>`
+            <div onclick="selectColor('${c}',this)" data-color="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};cursor:pointer;border:2.5px solid ${c===val?'#1A1F3A':'transparent'};transition:transform .15s;" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'"></div>`).join('')}
+        </div>
+        <input type="hidden" id="df-color" value="${val||'#3B6FE8'}">
+      </div>`;
+    }
+    return `<div style="margin-bottom:16px;">
+      <label style="font-size:11.5px;font-weight:700;color:#8890A8;display:block;margin-bottom:6px;">${f.label}${f.required?'<span style="color:#E85555;margin-left:2px;">*</span>':''}</label>
+      <input id="df-${f.id}" type="${f.type||'text'}" value="${val}" placeholder="${f.placeholder||''}"
+        style="width:100%;padding:9px 12px;border-radius:9px;border:1.5px solid #E0E4F0;font-size:13px;font-family:inherit;outline:none;color:#1A1F3A;"
+        onfocus="this.style.borderColor='#3B6FE8'" onblur="this.style.borderColor='#E0E4F0'" />
+    </div>`;
+  }).join('');
+
+  const drawer = document.getElementById('drawer');
+  const overlay = document.getElementById('drawer-overlay');
+  drawer.style.display = 'flex';
+  overlay.style.display = 'block';
+  requestAnimationFrame(()=>{
+    drawer.style.transform = 'translateX(0)';
+    overlay.style.opacity = '1';
+  });
+}
+
+function selectColor(c, el) {
+  document.querySelectorAll('#drawer-body [data-color]').forEach(d=>d.style.border='2.5px solid transparent');
+  el.style.border = `2.5px solid #1A1F3A`;
+  document.getElementById('df-color').value = c;
+}
+
+function closeDrawer() {
+  const drawer = document.getElementById('drawer');
+  const overlay = document.getElementById('drawer-overlay');
+  drawer.style.transform = 'translateX(420px)';
+  overlay.style.opacity = '0';
+  setTimeout(()=>{ drawer.style.display='none'; overlay.style.display='none'; }, 200);
+}
+
+function saveDrawer() {
+  if(!drawerCtx) return;
+  const {type, index} = drawerCtx;
+  const fields = drawerFields[type];
+  const data = {};
+  for(const f of fields) {
+    const el = document.getElementById('df-'+f.id);
+    if(!el) continue;
+    data[f.id] = f.type==='number' ? (parseInt(el.value)||0) : el.value;
+    if(f.required && !el.value.trim()) { el.style.borderColor='#E85555'; el.focus(); return; }
+  }
+
+  if(type === 'program') {
+    if(index >= 0) progData[index] = {...progData[index], ...data};
+    else progData.push({...data, batches:0});
+  } else if(type === 'batch') {
+    if(index >= 0) batchData[index] = {...batchData[index], ...data};
+    else batchData.push(data);
+  } else if(type === 'semester') {
+    if(index >= 0) generatedSems[index] = {...generatedSems[index], ...data};
+    else generatedSems.push({num: generatedSems.length+1, ...data});
+  } else if(type === 'section') {
+    if(index >= 0) sectionsData[index] = {...sectionsData[index], ...data};
+    else sectionsData.push({...data, global:false});
+  }
+
+  closeDrawer();
+  renderLevel();
+  showToast(`✓ ${drawerTitles[type][index>=0?1:0].replace('Edit ','').replace('New ','')} ${index>=0?'updated':'created'}`);
+}
+
+function deleteDrawerEntity() {
+  if(!drawerCtx) return;
+  const {type, index} = drawerCtx;
+  if(index < 0) return;
+  const btn = document.getElementById('drawer-delete');
+  if(btn.dataset.confirm !== '1') {
+    btn.textContent = 'Confirm Delete?';
+    btn.dataset.confirm = '1';
+    setTimeout(()=>{ btn.textContent='Delete'; btn.dataset.confirm=''; }, 2500);
+    return;
+  }
+  if(type==='program') progData.splice(index,1);
+  else if(type==='batch') batchData.splice(index,1);
+  else if(type==='semester') generatedSems.splice(index,1);
+  else if(type==='section') sectionsData.splice(index,1);
+  closeDrawer();
+  if(type==='program'||type==='batch') { v1Stack = ['Programs']; }
+  renderLevel();
+  showToast('Deleted');
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+  // pre-render all 3 directions
+  [1,2,3].forEach(d => { currentDir = d; renderLevel(); });
+  currentDir = 1;
+
+  // Auto-set currentDir when user interacts with any direction
+  [1,2,3].forEach(d => {
+    document.getElementById('d'+d).addEventListener('mousedown', () => { currentDir = d; }, true);
+  });
+});
+</script>
+
+<!-- TWEAKS -->
+<div id="tweaks" style="display:none;position:fixed;bottom:20px;right:20px;background:#1C1F2E;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;width:210px;box-shadow:0 12px 40px rgba(0,0,0,.4);z-index:9999;color:#fff;">
+  <div style="font-size:11px;font-weight:700;color:#555;margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px;">Tweaks</div>
+  <div style="font-size:12px;font-weight:600;color:#888;margin-bottom:8px;">Quick navigate to</div>
+  <div style="display:flex;flex-direction:column;gap:6px;">
+    <button onclick="v1Stack=['Programs'];renderLevel();" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ccc;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;text-align:left;font-family:inherit;">Programs (Level 0)</button>
+    <button onclick="v1Stack=['Programs','BTech'];renderLevel();" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ccc;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;text-align:left;font-family:inherit;">BTech Batches (Level 1)</button>
+    <button onclick="v1Stack=['Programs','BTech','BTech 2022–26'];renderLevel();" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ccc;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;text-align:left;font-family:inherit;">Semesters (Level 2)</button>
+    <button onclick="v1Stack=['Programs','BTech','BTech 2022–26','Semester 1'];renderLevel();" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ccc;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;text-align:left;font-family:inherit;">Sections (Level 3)</button>
+  </div>
+</div>
+</body>
+</html>

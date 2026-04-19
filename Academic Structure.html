@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Structure — OptiGrit</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #3B6FE8;
+    --blue-light: #EEF2FD;
+    --blue-mid: #C7D5F9;
+    --sidebar-w: 220px;
+    --bg: #F0F2FA;
+    --white: #fff;
+    --border: #E4E7F0;
+    --text: #1C1F2E;
+    --muted: #7A7F9A;
+    --green-bg: #D4F5E9; --green-dot: #22C573;
+    --purple-bg: #EDE9FD; --purple-dot: #7C5CE8;
+    --peach-bg: #FEE9D7; --peach-dot: #F08C3B;
+    --red: #E85555;
+  }
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; font-size: 14px; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: var(--sidebar-w); background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; padding: 16px 0; }
+  .sidebar-logo { padding: 4px 16px 20px; font-weight: 700; font-size: 18px; color: var(--blue); letter-spacing: -0.5px; display:flex; align-items:center; gap:6px; }
+  .sidebar-logo span { display:inline-block; width:22px; height:22px; background:var(--blue); border-radius:50%; position:relative; }
+  .sidebar-logo span::after { content:''; position:absolute; width:8px; height:8px; background:#fff; border-radius:50%; top:50%; left:50%; transform:translate(-50%,-50%); }
+  .nav-section { padding: 0 8px; flex:1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 500; transition: all .15s; font-size: 13.5px; }
+  .nav-item:hover { background: var(--blue-light); color: var(--blue); }
+  .nav-item.active { background: var(--blue); color: #fff; }
+  .nav-item svg { flex-shrink:0; }
+  .nav-divider { height: 1px; background: var(--border); margin: 10px 8px; }
+  .nav-bottom { padding: 0 8px 8px; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar-title { font-size: 20px; font-weight: 700; }
+  .topbar-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+  /* ── VARIANT SWITCHER ── */
+  .variant-bar { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .vbtn { padding: 7px 16px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--white); cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); transition: all .15s; font-family: inherit; }
+  .vbtn:hover { border-color: var(--blue); color: var(--blue); }
+  .vbtn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* ── COMMON COMPONENTS ── */
+  .card { background: var(--white); border-radius: 12px; border: 1px solid var(--border); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; transition: all .15s; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #2F5DD4; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-danger { background: #FEE8E8; color: var(--red); }
+  .badge { display:inline-flex; align-items:center; padding: 2px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-green { background: var(--green-bg); color: #15975A; }
+  .badge-purple { background: var(--purple-bg); color: #5B3FBF; }
+  .badge-peach { background: var(--peach-bg); color: #C4620E; }
+  .tag { display:inline-flex; align-items:center; gap:4px; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight:600; background:var(--blue-light); color:var(--blue); }
+
+  input, select { font-family: inherit; font-size: 13px; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; outline: none; width: 100%; background: #fff; color: var(--text); transition: border .15s; }
+  input:focus, select:focus { border-color: var(--blue); }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 5px; }
+
+  /* ── VARIANT PANELS ── */
+  .variant-panel { display: none; }
+  .variant-panel.active { display: block; }
+
+  /* ══════════ V1: DRILL-DOWN ══════════ */
+
+  /* flow bar */
+  .flow-bar { display:flex; align-items:center; background:var(--white); border:1px solid var(--border); border-radius:14px; padding:14px 20px; margin-bottom:22px; gap:0; overflow-x:auto; }
+  .flow-step { display:flex; align-items:center; gap:10px; flex:1; min-width:140px; }
+  .flow-step:last-child { flex:1; min-width:140px; }
+  .flow-icon { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; transition:all .2s; border:2px solid var(--border); color:var(--muted); background:var(--bg); }
+  .flow-step.done .flow-icon { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .flow-step.active .flow-icon { background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 0 0 4px rgba(59,111,232,.15); }
+  .flow-step-body { min-width:0; }
+  .flow-step-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:1px; }
+  .flow-step.done .flow-step-label { color:var(--blue); }
+  .flow-step.active .flow-step-label { color:var(--blue); }
+  .flow-step-val { font-size:13px; font-weight:700; color:var(--text); white-space:nowrap; }
+  .flow-step.pending .flow-step-val { color:var(--muted); font-weight:500; }
+  .flow-connector { flex:1; height:2px; background:var(--border); margin:0 10px; border-radius:2px; transition:background .3s; min-width:16px; }
+  .flow-connector.done { background:var(--blue); }
+  .flow-step.done .flow-icon svg { display:block; }
+
+  .breadcrumb { display:flex; align-items:center; gap:6px; margin-bottom: 20px; font-size: 13px; color: var(--muted); }
+  .breadcrumb span { cursor:pointer; }
+  .breadcrumb span:hover { color:var(--blue); text-decoration:underline; }
+  .breadcrumb .sep { color: var(--border); }
+  .breadcrumb .cur { color: var(--text); font-weight: 600; cursor:default; }
+
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .prog-card { background: var(--white); border: 1.5px solid var(--border); border-radius: 12px; padding: 18px 16px; cursor: pointer; transition: all .18s; position:relative; }
+  .prog-card:hover { border-color: var(--blue); box-shadow: 0 4px 16px rgba(59,111,232,.12); transform: translateY(-1px); }
+  .prog-card .pc-label { font-size: 11px; font-weight: 700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .prog-card .pc-name { font-size: 17px; font-weight: 700; margin-bottom:4px; }
+  .prog-card .pc-meta { font-size: 12px; color: var(--muted); }
+  .prog-card .pc-arrow { position:absolute; top:14px; right:14px; color:var(--blue-mid); }
+  .prog-card:hover .pc-arrow { color:var(--blue); }
+  .add-card { border: 2px dashed var(--blue-mid); color:var(--blue); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-weight:600; font-size:13px; }
+  .add-card:hover { background: var(--blue-light); border-color:var(--blue); }
+
+  /* inline mini form */
+  .inline-form { background: var(--white); border: 1.5px solid var(--blue); border-radius: 12px; padding: 16px; display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }
+  .inline-form .ifield { flex:1; min-width:160px; }
+  .form-row { display:flex; gap:12px; flex-wrap:wrap; }
+
+  /* list table */
+  .list-table { width:100%; border-collapse:collapse; }
+  .list-table th { font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; padding:10px 14px; text-align:left; border-bottom:1.5px solid var(--border); }
+  .list-table td { padding:11px 14px; border-bottom:1px solid var(--border); font-size:13px; }
+  .list-table tr:last-child td { border-bottom:none; }
+  .list-table tr:hover td { background:#FAFBFF; }
+  .row-actions { display:flex; gap:6px; }
+
+  /* ══════════ V2: STEPPER WIZARD ══════════ */
+  .stepper { display:flex; align-items:center; gap:0; margin-bottom:28px; }
+  .step { display:flex; align-items:center; gap:10px; }
+  .step-num { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; border:2px solid var(--border); color:var(--muted); background:var(--white); flex-shrink:0; transition:all .2s; }
+  .step.done .step-num { background:var(--green-dot); border-color:var(--green-dot); color:#fff; }
+  .step.active .step-num { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .step-label { font-size:13px; font-weight:600; color:var(--muted); }
+  .step.active .step-label { color:var(--text); }
+  .step.done .step-label { color:var(--green-dot); }
+  .step-line { flex:1; height:2px; background:var(--border); margin:0 8px; min-width:20px; }
+  .step-line.done { background:var(--green-dot); }
+
+  .wizard-body { display:none; }
+  .wizard-body.active { display:block; }
+  .wiz-card { background:var(--white); border-radius:14px; border:1px solid var(--border); padding:26px; max-width:700px; }
+  .wiz-title { font-size:17px; font-weight:700; margin-bottom:4px; }
+  .wiz-sub { font-size:13px; color:var(--muted); margin-bottom:22px; }
+  .wiz-form { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .wiz-form .full { grid-column:1/-1; }
+  .wiz-footer { display:flex; justify-content:space-between; align-items:center; margin-top:22px; padding-top:18px; border-top:1px solid var(--border); }
+  .step-indicator { font-size:12px; color:var(--muted); }
+
+  /* summary card inside wizard */
+  .summary-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; background:var(--blue-light); border-radius:20px; font-size:12px; font-weight:600; color:var(--blue); margin-bottom:14px; }
+  .review-row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .review-row:last-child { border:none; }
+  .review-label { color:var(--muted); }
+
+  /* ══════════ V3: SPLIT PANEL TREE ══════════ */
+  .split { display:flex; gap:0; height:calc(100vh - 180px); border-radius:14px; overflow:hidden; border:1px solid var(--border); }
+  .tree-panel { width:260px; flex-shrink:0; background:var(--white); border-right:1px solid var(--border); overflow-y:auto; padding:12px 0; }
+  .tree-search { padding:8px 12px 12px; }
+  .tree-search input { font-size:12.5px; }
+  .tree-node { padding:8px 14px; cursor:pointer; font-size:13px; font-weight:500; display:flex; align-items:center; gap:8px; color:var(--text); transition:background .12s; }
+  .tree-node:hover { background: var(--bg); }
+  .tree-node.active { background:var(--blue-light); color:var(--blue); font-weight:600; }
+  .tree-node.level1 { padding-left:28px; font-size:12.5px; color:var(--muted); }
+  .tree-node.level1.active { color:var(--blue); }
+  .tree-node.level2 { padding-left:42px; font-size:12px; color:var(--muted); }
+  .tree-toggle { width:14px; height:14px; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .tree-label { font-size:10px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; padding:10px 14px 4px; color:var(--muted); }
+  .detail-panel { flex:1; overflow-y:auto; padding:20px 22px; background:var(--bg); }
+  .detail-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+  .detail-title { font-size:18px; font-weight:700; }
+  .detail-sub { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+  .stat-box { background:var(--white); border-radius:10px; border:1px solid var(--border); padding:14px 16px; }
+  .stat-box .sb-val { font-size:22px; font-weight:700; color:var(--blue); }
+  .stat-box .sb-lbl { font-size:11.5px; color:var(--muted); margin-top:2px; }
+
+  /* ══════════ V4: TABBED MANAGEMENT ══════════ */
+  .tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px; }
+  .tab { padding:10px 20px; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all .15s; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--blue); border-bottom-color:var(--blue); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+  .two-col { display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start; }
+  .form-card { background:var(--white); border-radius:12px; border:1px solid var(--border); padding:20px; }
+  .form-card h3 { font-size:15px; font-weight:700; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+  .field { margin-bottom:14px; }
+  .color-options { display:flex; gap:8px; margin-top:6px; }
+  .color-dot { width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:all .15s; }
+  .color-dot.selected { border-color:var(--text); transform:scale(1.1); }
+
+  /* empty state */
+  .empty { text-align:center; padding:48px 24px; color:var(--muted); }
+  .empty svg { margin-bottom:12px; opacity:.4; }
+  .empty p { font-size:13px; }
+
+  /* ── TOGGLE SWITCH ── */
+  .toggle-switch { position:relative; display:inline-block; width:42px; height:24px; cursor:pointer; }
+  .toggle-switch input { opacity:0; width:0; height:0; }
+  .toggle-track { position:absolute; inset:0; background:var(--border); border-radius:24px; transition:background .2s; }
+  .toggle-thumb { position:absolute; width:18px; height:18px; background:#fff; border-radius:50%; top:3px; left:3px; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .toggle-switch input:checked + .toggle-track { background:var(--blue); }
+  .toggle-switch input:checked + .toggle-track .toggle-thumb { transform:translateX(18px); }
+  #global-sec-toggle:checked + .toggle-track { background:#22C573; }
+
+  /* ── SCOPE PILLS ── */
+  .scope-pill { padding:5px 14px; border-radius:20px; font-size:12px; font-weight:600; border:1.5px solid var(--border); cursor:pointer; color:var(--muted); transition:all .15s; background:var(--white); }
+  .scope-pill:hover { border-color:var(--blue); color:var(--blue); }
+  .scope-pill.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+
+  /* ── SEM CHECKBOX CHIPS ── */
+  .sem-chip { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:8px; font-size:12px; font-weight:600; border:1.5px solid var(--border); cursor:pointer; transition:all .15s; color:var(--muted); background:var(--white); }
+  .sem-chip.checked { background:var(--blue-light); border-color:var(--blue); color:var(--blue); }
+
+  /* ── AUTOGEN PREVIEW CARD ── */
+  .ag-card { padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--white); font-size:12px; cursor:pointer; transition:all .15s; }
+  .ag-card:hover { border-color:var(--blue); box-shadow:0 2px 8px rgba(59,111,232,.1); }
+  .ag-card .ag-num { font-size:16px; font-weight:700; margin-bottom:2px; }
+  .ag-card .ag-type { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+  .ag-card .ag-year { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* drag handle */
+  .drag-handle { color:var(--border); cursor:grab; padding:0 4px; font-size:16px; }
+  .drag-handle:hover { color:var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <span></span> OptiGrit
+  </div>
+  <div class="nav-section">
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      Courses
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+      Contests
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-item active">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Academic Structure
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Time Table
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Results
+    </div>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-bottom">
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      User Profile
+    </div>
+    <div class="nav-item">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      Logout
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Academic Structure</div>
+      <div class="topbar-sub">Manage programs, batches, semesters and sections</div>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- VARIANT SWITCHER -->
+    <div class="variant-bar">
+      <button class="vbtn active" onclick="switchVariant(1,this)">A — Drill-Down Explorer</button>
+      <button class="vbtn" onclick="switchVariant(2,this)">B — Creation Wizard</button>
+      <button class="vbtn" onclick="switchVariant(3,this)">C — Tree + Detail Panel</button>
+      <button class="vbtn" onclick="switchVariant(4,this)">D — Tabbed Management</button>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- VARIANT A: DRILL-DOWN                  -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="variant-panel active" id="v1">
+
+      <!-- FLOW BAR -->
+      <div class="flow-bar" id="flow-bar">
+        <div class="flow-step active" id="fs-0">
+          <div class="flow-icon" id="fi-0">1</div>
+          <div class="flow-step-body">
+            <div class="flow-step-label">Program</div>
+            <div class="flow-step-val" id="fv-0">Choose program</div>
+          </div>
+        </div>
+        <div class="flow-connector" id="fc-0"></div>
+        <div class="flow-step pending" id="fs-1">
+          <div class="flow-icon" id="fi-1">2</div>
+          <div class="flow-step-body">
+            <div class="flow-step-label">Batch</div>
+            <div class="flow-step-val" id="fv-1">Select batch</div>
+          </div>
+        </div>
+        <div class="flow-connector" id="fc-1"></div>
+        <div class="flow-step pending" id="fs-2">
+          <div class="flow-icon" id="fi-2">3</div>
+          <div class="flow-step-body">
+            <div class="flow-step-label">Semester</div>
+            <div class="flow-step-val" id="fv-2">Select semester</div>
+          </div>
+        </div>
+        <div class="flow-connector" id="fc-2"></div>
+        <div class="flow-step pending" id="fs-3">
+          <div class="flow-icon" id="fi-3">4</div>
+          <div class="flow-step-body">
+            <div class="flow-step-label">Sections</div>
+            <div class="flow-step-val" id="fv-3">Configure</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="breadcrumb" id="bc">
+        <span class="cur">Programs</span>
+      </div>
+
+      <!-- LEVEL 0: Programs -->
+      <div id="v1-programs">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;">All Programs</div>
+            <div style="font-size:12.5px;color:var(--muted);">4 programs configured</div>
+          </div>
+          <button class="btn btn-primary" onclick="toggleInlineForm('pf')">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+            New Program
+          </button>
+        </div>
+
+        <div class="inline-form" id="pf" style="display:none;">
+          <div class="ifield">
+            <label>Program Name</label>
+            <input placeholder="e.g. Bachelor of Technology" />
+          </div>
+          <div class="ifield" style="max-width:120px;">
+            <label>Short Code</label>
+            <input placeholder="BTech" />
+          </div>
+          <div class="ifield" style="max-width:120px;">
+            <label>Duration (yrs)</label>
+            <input type="number" placeholder="4" />
+          </div>
+          <div style="display:flex;gap:8px;padding-top:18px;">
+            <button class="btn btn-primary btn-sm">Add</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleInlineForm('pf')">Cancel</button>
+          </div>
+        </div>
+
+        <div class="grid-cards">
+          <div class="prog-card" onclick="drillDown('BTech','batches')" style="border-top:3px solid #3B6FE8;">
+            <div class="pc-label">Engineering</div>
+            <div class="pc-name">BTech</div>
+            <div class="pc-meta">4 years · 8 semesters · <b>6 batches</b></div>
+            <div class="pc-arrow">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+            </div>
+          </div>
+          <div class="prog-card" onclick="drillDown('MBA','batches')" style="border-top:3px solid #7C5CE8;">
+            <div class="pc-label">Management</div>
+            <div class="pc-name">MBA</div>
+            <div class="pc-meta">2 years · 4 semesters · <b>3 batches</b></div>
+            <div class="pc-arrow"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+          </div>
+          <div class="prog-card" onclick="drillDown('MTech','batches')" style="border-top:3px solid #22C573;">
+            <div class="pc-label">Engineering (PG)</div>
+            <div class="pc-name">MTech</div>
+            <div class="pc-meta">2 years · 4 semesters · <b>2 batches</b></div>
+            <div class="pc-arrow"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+          </div>
+          <div class="prog-card" onclick="drillDown('BCA','batches')" style="border-top:3px solid #F08C3B;">
+            <div class="pc-label">Computer Applications</div>
+            <div class="pc-name">BCA</div>
+            <div class="pc-meta">3 years · 6 semesters · <b>4 batches</b></div>
+            <div class="pc-arrow"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+          </div>
+          <div class="prog-card add-card" style="min-height:100px;" onclick="toggleInlineForm('pf')">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+            Add Program
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL 1: Batches -->
+      <div id="v1-batches" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <span class="badge badge-blue" id="v1-prog-badge">BTech</span>
+            <div style="font-size:16px;font-weight:700;margin-top:6px;">Batches</div>
+            <div style="font-size:12.5px;color:var(--muted);">Year-based cohorts for this program</div>
+          </div>
+          <button class="btn btn-primary" onclick="toggleInlineForm('bf')">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+            New Batch
+          </button>
+        </div>
+        <div class="inline-form" id="bf" style="display:none;">
+          <div class="ifield"><label>Batch Name</label><input placeholder="BTech 2022-2026" /></div>
+          <div class="ifield" style="max-width:120px;"><label>Start Year</label><input type="number" placeholder="2022"/></div>
+          <div class="ifield" style="max-width:120px;"><label>End Year</label><input type="number" placeholder="2026"/></div>
+          <div style="display:flex;gap:8px;padding-top:18px;">
+            <button class="btn btn-primary btn-sm">Add</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleInlineForm('bf')">Cancel</button>
+          </div>
+        </div>
+        <div class="card">
+          <table class="list-table">
+            <thead>
+              <tr><th>Batch</th><th>Year Range</th><th>Semesters</th><th>Students</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:600;">BTech 2022–26</td><td>2022 – 2026</td>
+                <td><span class="badge badge-blue">8 sem</span></td><td>240</td>
+                <td><span class="badge badge-green">Active</span></td>
+                <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="drillDown('BTech 2022–26','semesters')">Semesters →</button><button class="btn btn-ghost btn-sm">Edit</button></div></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">BTech 2021–25</td><td>2021 – 2025</td>
+                <td><span class="badge badge-blue">8 sem</span></td><td>218</td>
+                <td><span class="badge badge-green">Active</span></td>
+                <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="drillDown('BTech 2021–25','semesters')">Semesters →</button><button class="btn btn-ghost btn-sm">Edit</button></div></td>
+              </tr>
+              <tr>
+                <td style="font-weight:600;">BTech 2020–24</td><td>2020 – 2024</td>
+                <td><span class="badge badge-blue">8 sem</span></td><td>195</td>
+                <td><span class="badge badge-peach">Graduating</span></td>
+                <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="drillDown('BTech 2020–24','semesters')">Semesters →</button><button class="btn btn-ghost btn-sm">Edit</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LEVEL 2: Semesters -->
+      <div id="v1-semesters" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <span class="badge badge-blue" id="v1-batch-badge">BTech 2022–26</span>
+            </div>
+            <div style="font-size:16px;font-weight:700;">Semesters</div>
+            <div style="font-size:12.5px;color:var(--muted);" id="sem-count-label">8 semesters across 4 years</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="toggleInlineForm('sf')" id="manual-sem-btn">+ Add Manually</button>
+            <button class="btn btn-primary" id="autogen-confirm-btn" onclick="confirmAutoGen()" style="display:none;">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+              Confirm & Generate
+            </button>
+          </div>
+        </div>
+
+        <!-- Auto-generate toggle banner -->
+        <div id="autogen-banner" style="background:var(--blue-light);border:1.5px solid var(--blue-mid);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--blue);">Auto-generate semesters</div>
+              <div style="font-size:12px;color:var(--muted);">Creates all semesters based on program duration &amp; pattern</div>
+            </div>
+          </div>
+          <label class="toggle-switch" style="flex-shrink:0;">
+            <input type="checkbox" id="autogen-toggle" onchange="toggleAutoGen(this.checked)" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Auto-gen config panel (shown when toggle is on) -->
+        <div id="autogen-config" style="display:none;background:var(--white);border:1.5px solid var(--blue);border-radius:12px;padding:16px 18px;margin-bottom:16px;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--text);">Generation Settings</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+            <div style="flex:1;min-width:130px;">
+              <label>Program Duration</label>
+              <select id="ag-duration" onchange="renderAutoPreview()">
+                <option value="2">2 years (4 sem)</option>
+                <option value="3">3 years (6 sem)</option>
+                <option value="4" selected>4 years (8 sem)</option>
+                <option value="5">5 years (10 sem)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:130px;">
+              <label>Pattern</label>
+              <select id="ag-pattern" onchange="renderAutoPreview()">
+                <option value="odd-even">Odd / Even per year</option>
+                <option value="numbered">Numbered only</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:130px;">
+              <label>Batch Start Year</label>
+              <input type="number" id="ag-year" value="2022" oninput="renderAutoPreview()" />
+            </div>
+          </div>
+          <!-- Preview grid -->
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;">Preview</div>
+          <div id="autogen-preview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;"></div>
+        </div>
+
+        <!-- Manual form -->
+        <div class="inline-form" id="sf" style="display:none;">
+          <div class="ifield"><label>Semester Name</label><input placeholder="Semester 1" /></div>
+          <div class="ifield" style="max-width:140px;"><label>Type</label>
+            <select><option>Odd Semester</option><option>Even Semester</option></select>
+          </div>
+          <div class="ifield" style="max-width:140px;"><label>Academic Year</label><input placeholder="2022-23" /></div>
+          <div style="display:flex;gap:8px;padding-top:18px;">
+            <button class="btn btn-primary btn-sm">Add</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleInlineForm('sf')">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Semester cards (shown after confirmed or by default) -->
+        <div id="sem-cards-grid" class="grid-cards" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));"></div>
+      </div>
+
+      <!-- LEVEL 3: Sections -->
+      <div id="v1-sections" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+              <span class="badge badge-blue" id="v1-sem-badge">Semester 1</span>
+              <span class="badge badge-green" id="global-sec-badge" style="display:none;">Applied to all semesters</span>
+            </div>
+            <div style="font-size:16px;font-weight:700;">Sections</div>
+            <div style="font-size:12.5px;color:var(--muted);" id="sec-sub-label">Divide students into manageable groups</div>
+          </div>
+          <button class="btn btn-primary" onclick="toggleInlineForm('secf')">+ New Section</button>
+        </div>
+
+        <!-- Apply globally banner -->
+        <div id="global-sec-banner" style="background:var(--green-bg);border:1.5px solid #A8EDD1;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;background:#22C573;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#15975A;">Apply same sections across all semesters</div>
+              <div style="font-size:12px;color:var(--muted);" id="global-sec-desc">Sections defined here will be copied to every semester in this batch</div>
+            </div>
+          </div>
+          <label class="toggle-switch" style="flex-shrink:0;">
+            <input type="checkbox" id="global-sec-toggle" onchange="toggleGlobalSections(this.checked)" />
+            <span class="toggle-track" style="background:#A8EDD1;"><span class="toggle-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Scope selector — visible when global is ON -->
+        <div id="scope-selector" style="display:none;background:var(--white);border:1.5px solid #A8EDD1;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;">Scope of application</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" id="scope-pills">
+            <div class="scope-pill active" onclick="setScopePill(this,'all')">All 8 semesters</div>
+            <div class="scope-pill" onclick="setScopePill(this,'odd')">Odd semesters only</div>
+            <div class="scope-pill" onclick="setScopePill(this,'even')">Even semesters only</div>
+            <div class="scope-pill" onclick="setScopePill(this,'custom')">Choose manually…</div>
+          </div>
+          <div id="scope-custom" style="display:none;margin-top:12px;">
+            <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;">Select semesters</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="sem-checkboxes"></div>
+          </div>
+          <div id="scope-summary" style="margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;">
+            <span id="scope-summary-text">Sections A, B, C, D will be applied to <b>all 8 semesters</b></span>
+            <button class="btn btn-primary btn-sm" onclick="applyGlobally()">Apply Now</button>
+          </div>
+        </div>
+
+        <!-- Add section form -->
+        <div class="inline-form" id="secf" style="display:none;">
+          <div class="ifield"><label>Section Name</label><input id="new-sec-name" placeholder="Section E" /></div>
+          <div class="ifield" style="max-width:130px;"><label>Max Strength</label><input type="number" placeholder="60" /></div>
+          <div class="ifield" style="max-width:150px;"><label>Class Teacher</label><input placeholder="Assign later" /></div>
+          <div style="display:flex;gap:8px;padding-top:18px;">
+            <button class="btn btn-primary btn-sm" onclick="addSection()">Add</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleInlineForm('secf')">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Sections list -->
+        <div class="card" id="sections-table-wrap">
+          <table class="list-table" id="sections-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Section</th>
+                <th>Max Strength</th>
+                <th>Class Teacher</th>
+                <th>Applied To</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sections-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /v1 -->
+
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- VARIANT B: WIZARD                      -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="variant-panel" id="v2">
+      <div style="display:flex;gap:20px;align-items:flex-start;">
+        <div style="flex:1;">
+          <!-- Stepper -->
+          <div class="stepper" style="margin-bottom:28px;">
+            <div class="step done" id="ws0"><div class="step-num"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></div><div class="step-label">Program</div></div>
+            <div class="step-line done" id="wl0"></div>
+            <div class="step active" id="ws1"><div class="step-num">2</div><div class="step-label">Batch</div></div>
+            <div class="step-line" id="wl1"></div>
+            <div class="step" id="ws2"><div class="step-num">3</div><div class="step-label">Semesters</div></div>
+            <div class="step-line" id="wl2"></div>
+            <div class="step" id="ws3"><div class="step-num">4</div><div class="step-label">Sections</div></div>
+          </div>
+
+          <!-- Step 0 -->
+          <div class="wizard-body" id="wb0">
+            <div class="wiz-card">
+              <div class="wiz-title">Create a Program</div>
+              <div class="wiz-sub">Define the degree program first. Programs are the top-level container.</div>
+              <div class="wiz-form">
+                <div class="full"><label>Full Program Name</label><input placeholder="Bachelor of Technology" /></div>
+                <div><label>Short Code / Abbreviation</label><input placeholder="BTech" /></div>
+                <div><label>Duration (years)</label><input type="number" placeholder="4" /></div>
+                <div><label>Department / School</label><input placeholder="Engineering" /></div>
+                <div><label>Semesters per Year</label><select><option>2 (Odd + Even)</option><option>1 (Annual)</option><option>3 (Trimester)</option></select></div>
+              </div>
+              <div class="wiz-footer">
+                <span class="step-indicator">Step 1 of 4</span>
+                <button class="btn btn-primary" onclick="wizGo(1)">Continue — Create Batch →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 1 (active) -->
+          <div class="wizard-body active" id="wb1">
+            <div class="summary-pill">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+              Program created: BTech — 4 yrs, Engineering
+            </div>
+            <div class="wiz-card">
+              <div class="wiz-title">Create a Batch</div>
+              <div class="wiz-sub">A batch groups students who join the same year. You can create more batches later.</div>
+              <div class="wiz-form">
+                <div class="full"><label>Batch Name</label><input value="BTech 2022–2026" /></div>
+                <div><label>Start Year</label><input type="number" value="2022" /></div>
+                <div><label>End Year</label><input type="number" value="2026" /></div>
+                <div><label>Max Intake</label><input type="number" placeholder="240" /></div>
+              </div>
+              <div class="wiz-footer">
+                <button class="btn btn-ghost" onclick="wizGo(0)">← Back</button>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="step-indicator">Step 2 of 4</span>
+                  <button class="btn btn-primary" onclick="wizGo(2)">Continue — Semesters →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="wizard-body" id="wb2">
+            <div class="summary-pill">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+              Batch: BTech 2022–2026 ready
+            </div>
+            <div class="wiz-card">
+              <div class="wiz-title">Configure Semesters</div>
+              <div class="wiz-sub">Auto-generated 8 semesters based on your program. Adjust names or dates as needed.</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                <div style="padding:12px;background:var(--blue-light);border-radius:10px;border:1.5px solid var(--blue-mid);">
+                  <div style="font-size:12px;font-weight:700;color:var(--blue);">SEM 1 — Odd</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">Jul 2022 – Nov 2022</div>
+                </div>
+                <div style="padding:12px;background:var(--purple-bg);border-radius:10px;border:1.5px solid #D6CCFA;">
+                  <div style="font-size:12px;font-weight:700;color:#5B3FBF;">SEM 2 — Even</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">Jan 2023 – May 2023</div>
+                </div>
+                <div style="padding:12px;background:var(--green-bg);border-radius:10px;border:1.5px solid #A8EDD1;">
+                  <div style="font-size:12px;font-weight:700;color:#15975A;">SEM 3 — Odd</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">Jul 2023 – Nov 2023</div>
+                </div>
+                <div style="padding:12px;background:var(--peach-bg);border-radius:10px;border:1.5px solid #FACDB0;">
+                  <div style="font-size:12px;font-weight:700;color:#C4620E;">SEM 4 — Even</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">Jan 2024 – May 2024</div>
+                </div>
+                <div style="padding:12px;background:var(--bg);border-radius:10px;border:1.5px dashed var(--border);text-align:center;color:var(--muted);font-size:12px;grid-column:1/-1;">Sems 5–8 will follow the same pattern → auto-created</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:12.5px;color:var(--muted);">
+                <input type="checkbox" checked style="width:auto;" id="autosem" />
+                <label for="autosem" style="margin:0;cursor:pointer;">Auto-generate all 8 semesters based on program duration</label>
+              </div>
+              <div class="wiz-footer">
+                <button class="btn btn-ghost" onclick="wizGo(1)">← Back</button>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="step-indicator">Step 3 of 4</span>
+                  <button class="btn btn-primary" onclick="wizGo(3)">Continue — Sections →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="wizard-body" id="wb3">
+            <div class="summary-pill">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+              8 semesters configured
+            </div>
+            <div class="wiz-card">
+              <div class="wiz-title">Set Up Sections</div>
+              <div class="wiz-sub">Sections split students into smaller groups. You can apply them globally or per semester.</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:12.5px;color:var(--muted);">
+                <input type="checkbox" checked id="globalSec" style="width:auto;"/>
+                <label for="globalSec" style="margin:0;cursor:pointer;">Apply same sections across all semesters</label>
+              </div>
+              <div id="sec-adder">
+                <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+                  <div style="width:36px;height:36px;background:var(--blue-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--blue);font-size:15px;">A</div>
+                  <div style="flex:1;"><input value="Section A" /></div>
+                  <div style="width:100px;"><input type="number" value="60" /></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+                  <div style="width:36px;height:36px;background:var(--purple-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#5B3FBF;font-size:15px;">B</div>
+                  <div style="flex:1;"><input value="Section B" /></div>
+                  <div style="width:100px;"><input type="number" value="60" /></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+                  <div style="width:36px;height:36px;background:var(--green-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#15975A;font-size:15px;">C</div>
+                  <div style="flex:1;"><input value="Section C" /></div>
+                  <div style="width:100px;"><input type="number" value="60" /></div>
+                </div>
+                <button class="btn btn-ghost btn-sm" style="margin-top:4px;">+ Add Section</button>
+              </div>
+              <div class="wiz-footer">
+                <button class="btn btn-ghost" onclick="wizGo(2)">← Back</button>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="step-indicator">Step 4 of 4</span>
+                  <button class="btn btn-primary" onclick="wizGo(4)" style="background:#22C573;">✓ Finish Setup</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Done -->
+          <div class="wizard-body" id="wb4">
+            <div class="wiz-card" style="text-align:center;padding:44px 30px;">
+              <div style="width:60px;height:60px;background:var(--green-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:26px;">✓</div>
+              <div style="font-size:20px;font-weight:700;margin-bottom:8px;">Structure Created!</div>
+              <div style="color:var(--muted);font-size:13.5px;max-width:380px;margin:0 auto 24px;">BTech 2022–2026 is ready with 8 semesters and 3 sections (A, B, C).</div>
+              <div style="display:flex;gap:10px;justify-content:center;">
+                <button class="btn btn-ghost" onclick="wizGo(0)">Create Another</button>
+                <button class="btn btn-primary">View Structure →</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Side summary -->
+        <div style="width:220px;flex-shrink:0;">
+          <div class="card" style="padding:16px;">
+            <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Structure Summary</div>
+            <div class="review-row"><span class="review-label">Program</span><span style="font-weight:600;">BTech</span></div>
+            <div class="review-row"><span class="review-label">Duration</span><span>4 years</span></div>
+            <div class="review-row"><span class="review-label">Batch</span><span style="font-weight:600;">2022–26</span></div>
+            <div class="review-row"><span class="review-label">Semesters</span><span>8</span></div>
+            <div class="review-row"><span class="review-label">Sections</span><span>A, B, C</span></div>
+            <div class="review-row"><span class="review-label">Total seats</span><span>180</span></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /v2 -->
+
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- VARIANT C: TREE + DETAIL               -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="variant-panel" id="v3">
+      <div class="split">
+        <!-- Tree -->
+        <div class="tree-panel">
+          <div class="tree-search"><input placeholder="🔍  Search structure..." style="font-size:12.5px;" /></div>
+          <div class="tree-label">Programs</div>
+          <div class="tree-node active" onclick="v3Select('prog','BTech')">
+            <span class="tree-toggle">▾</span> BTech
+          </div>
+          <div class="tree-node level1" onclick="v3Select('batch','BTech 2022–26')">📦 2022–26</div>
+          <div class="tree-node level1" onclick="v3Select('batch','BTech 2021–25')">📦 2021–25</div>
+          <div class="tree-node level2" onclick="v3Select('sem','Sem 1')">· Sem 1</div>
+          <div class="tree-node level2" onclick="v3Select('sem','Sem 2')">· Sem 2</div>
+          <div class="tree-node" onclick="v3Select('prog','MBA')">
+            <span class="tree-toggle">▸</span> MBA
+          </div>
+          <div class="tree-node" onclick="v3Select('prog','MTech')">
+            <span class="tree-toggle">▸</span> MTech
+          </div>
+          <div class="tree-node" onclick="v3Select('prog','BCA')">
+            <span class="tree-toggle">▸</span> BCA
+          </div>
+          <div style="padding:10px 12px 4px;">
+            <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">+ New Program</button>
+          </div>
+        </div>
+
+        <!-- Detail -->
+        <div class="detail-panel">
+          <div class="detail-header">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;" id="v3-type">PROGRAM</div>
+              <div class="detail-title" id="v3-name">BTech</div>
+              <div class="detail-sub" id="v3-sub">Bachelor of Technology · Engineering · 4 years</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm">Edit</button>
+              <button class="btn btn-primary btn-sm" id="v3-add-btn">+ Add Batch</button>
+            </div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-box"><div class="sb-val">6</div><div class="sb-lbl">Batches</div></div>
+            <div class="stat-box"><div class="sb-val">48</div><div class="sb-lbl">Semesters</div></div>
+            <div class="stat-box"><div class="sb-val">192</div><div class="sb-lbl">Sections</div></div>
+          </div>
+
+          <div class="card">
+            <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-size:14px;font-weight:700;">Batches</div>
+              <button class="btn btn-ghost btn-sm">+ Add</button>
+            </div>
+            <table class="list-table">
+              <thead><tr><th>Batch</th><th>Years</th><th>Semesters</th><th>Sections</th><th>Students</th><th></th></tr></thead>
+              <tbody>
+                <tr onclick="v3Select('batch','BTech 2022–26')" style="cursor:pointer;"><td style="font-weight:600;color:var(--blue);">BTech 2022–26</td><td>2022–2026</td><td>8</td><td>4</td><td>232</td><td><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></td></tr>
+                <tr onclick="v3Select('batch','BTech 2021–25')" style="cursor:pointer;"><td style="font-weight:600;color:var(--blue);">BTech 2021–25</td><td>2021–2025</td><td>8</td><td>4</td><td>218</td><td><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></td></tr>
+                <tr onclick="v3Select('batch','BTech 2020–24')" style="cursor:pointer;"><td style="font-weight:600;color:var(--blue);">BTech 2020–24</td><td>2020–2024</td><td>8</td><td>4</td><td>195</td><td><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- /v3 -->
+
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- VARIANT D: TABBED                      -->
+    <!-- ══════════════════════════════════════ -->
+    <div class="variant-panel" id="v4">
+      <div class="tabs">
+        <div class="tab active" onclick="v4Tab(0,this)">Programs</div>
+        <div class="tab" onclick="v4Tab(1,this)">Batches</div>
+        <div class="tab" onclick="v4Tab(2,this)">Semesters</div>
+        <div class="tab" onclick="v4Tab(3,this)">Sections</div>
+      </div>
+
+      <!-- TAB 0: Programs -->
+      <div class="tab-content active" id="t0">
+        <div class="two-col">
+          <div class="card">
+            <table class="list-table">
+              <thead><tr><th>Program</th><th>Code</th><th>Duration</th><th>Dept</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><div style="font-weight:600;">Bachelor of Technology</div><div style="font-size:11.5px;color:var(--muted);">Engineering</div></td><td><span class="badge badge-blue">BTech</span></td><td>4 yrs</td><td>Engineering</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm">Edit</button></div></td></tr>
+                <tr><td><div style="font-weight:600;">Master of Business Admin</div><div style="font-size:11.5px;color:var(--muted);">Management</div></td><td><span class="badge badge-purple">MBA</span></td><td>2 yrs</td><td>Management</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm">Edit</button></div></td></tr>
+                <tr><td><div style="font-weight:600;">Master of Technology</div><div style="font-size:11.5px;color:var(--muted);">Engineering (PG)</div></td><td><span class="badge badge-green">MTech</span></td><td>2 yrs</td><td>Engineering</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm">Edit</button></div></td></tr>
+                <tr><td><div style="font-weight:600;">Bachelor of Comp. Apps</div><div style="font-size:11.5px;color:var(--muted);">Computer Science</div></td><td><span class="badge badge-peach">BCA</span></td><td>3 yrs</td><td>CS</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm">Edit</button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-card">
+            <h3>+ New Program</h3>
+            <div class="field"><label>Program Full Name</label><input placeholder="e.g. Bachelor of Technology" /></div>
+            <div class="field"><label>Short Code</label><input placeholder="BTech" /></div>
+            <div class="field"><label>Department</label><input placeholder="Engineering" /></div>
+            <div class="field">
+              <label>Duration (years)</label>
+              <select><option>2 years</option><option>3 years</option><option selected>4 years</option><option>5 years</option></select>
+            </div>
+            <div class="field">
+              <label>Semester Pattern</label>
+              <select><option>2 per year (Odd + Even)</option><option>1 per year (Annual)</option><option>3 per year (Trimester)</option></select>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn btn-primary" style="flex:1;">Create Program</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: Batches -->
+      <div class="tab-content" id="t1">
+        <div class="two-col">
+          <div class="card">
+            <table class="list-table">
+              <thead><tr><th>Batch</th><th>Program</th><th>Years</th><th>Students</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <tr><td style="font-weight:600;">BTech 2022–26</td><td><span class="badge badge-blue">BTech</span></td><td>2022–2026</td><td>240</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">BTech 2021–25</td><td><span class="badge badge-blue">BTech</span></td><td>2021–2025</td><td>218</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">MBA 2023–25</td><td><span class="badge badge-purple">MBA</span></td><td>2023–2025</td><td>80</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">BCA 2022–25</td><td><span class="badge badge-peach">BCA</span></td><td>2022–2025</td><td>120</td><td><span class="badge badge-peach">Graduating</span></td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-card">
+            <h3>+ New Batch</h3>
+            <div class="field"><label>Program</label><select><option>BTech</option><option>MBA</option><option>MTech</option><option>BCA</option></select></div>
+            <div class="field"><label>Batch Label</label><input placeholder="BTech 2024–2028" /></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field"><label>Start Year</label><input type="number" placeholder="2024" /></div>
+              <div class="field"><label>End Year</label><input type="number" placeholder="2028" /></div>
+            </div>
+            <div class="field"><label>Max Intake</label><input type="number" placeholder="240" /></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:4px;">Create Batch</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Semesters -->
+      <div class="tab-content" id="t2">
+        <div class="two-col">
+          <div class="card">
+            <table class="list-table">
+              <thead><tr><th>Semester</th><th>Batch</th><th>Type</th><th>Academic Year</th><th>Sections</th><th></th></tr></thead>
+              <tbody>
+                <tr><td style="font-weight:600;">Sem 1</td><td><span class="badge badge-blue">BTech 2022</span></td><td>Odd</td><td>2022–23</td><td>4</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Sem 2</td><td><span class="badge badge-blue">BTech 2022</span></td><td>Even</td><td>2022–23</td><td>4</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Sem 3</td><td><span class="badge badge-blue">BTech 2022</span></td><td>Odd</td><td>2023–24</td><td>4</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Sem 1</td><td><span class="badge badge-purple">MBA 2023</span></td><td>Odd</td><td>2023–24</td><td>2</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-card">
+            <h3>+ New Semester</h3>
+            <div class="field"><label>Program</label><select><option>BTech</option><option>MBA</option><option>BCA</option></select></div>
+            <div class="field"><label>Batch</label><select><option>BTech 2022–26</option><option>BTech 2021–25</option></select></div>
+            <div class="field"><label>Semester Number</label><select><option>Semester 1</option><option>Semester 2</option><option>Semester 3</option><option>Semester 4</option></select></div>
+            <div class="field"><label>Type</label><select><option>Odd Semester</option><option>Even Semester</option></select></div>
+            <div class="field"><label>Academic Year</label><input placeholder="2024-25" /></div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:8px;margin-bottom:12px;">
+              <input type="checkbox" id="autoSec" style="width:auto;" />
+              <label for="autoSec" style="margin:0;font-size:12px;cursor:pointer;">Auto-create sections from batch defaults</label>
+            </div>
+            <button class="btn btn-primary" style="width:100%;">Create Semester</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Sections -->
+      <div class="tab-content" id="t3">
+        <div class="two-col">
+          <div class="card">
+            <table class="list-table">
+              <thead><tr><th>Section</th><th>Semester</th><th>Batch</th><th>Strength</th><th>Teacher</th><th></th></tr></thead>
+              <tbody>
+                <tr><td style="font-weight:600;">Section A</td><td>Sem 1</td><td><span class="badge badge-blue">BTech 2022</span></td><td>58 / 60</td><td>Dr. Ramesh</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Section B</td><td>Sem 1</td><td><span class="badge badge-blue">BTech 2022</span></td><td>55 / 60</td><td>Prof. Anita</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Section C</td><td>Sem 2</td><td><span class="badge badge-blue">BTech 2022</span></td><td>60 / 60</td><td>Dr. Vikram</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+                <tr><td style="font-weight:600;">Section A</td><td>Sem 1</td><td><span class="badge badge-purple">MBA 2023</span></td><td>38 / 40</td><td>Prof. Meera</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-card">
+            <h3>+ New Section</h3>
+            <div class="field"><label>Program</label><select><option>BTech</option><option>MBA</option></select></div>
+            <div class="field"><label>Batch</label><select><option>BTech 2022–26</option><option>BTech 2021–25</option></select></div>
+            <div class="field"><label>Semester</label><select><option>Semester 1 (Odd 22–23)</option><option>Semester 2 (Even 22–23)</option></select></div>
+            <div class="field"><label>Section Name</label><input placeholder="Section D" /></div>
+            <div class="field"><label>Max Strength</label><input type="number" placeholder="60" /></div>
+            <div class="field"><label>Class Teacher (optional)</label><input placeholder="Assign later" /></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:4px;">Create Section</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /v4 -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+  // ── Variant switcher ──
+  function switchVariant(n, btn) {
+    document.querySelectorAll('.variant-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.vbtn').forEach(b => b.classList.remove('active'));
+    document.getElementById('v'+n).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ── V1: Drill-down ──
+  const levels = ['programs','batches','semesters','sections'];
+  let v1Stack = ['Programs'];
+
+  // State
+  let generatedSems = [];
+  let sectionsData = [
+    {name:'Section A', strength:60, teacher:'Dr. Ramesh Kumar', global:false},
+    {name:'Section B', strength:60, teacher:'Prof. Anita Singh', global:false},
+    {name:'Section C', strength:60, teacher:'—', global:false},
+    {name:'Section D', strength:60, teacher:'Dr. Vikram Nair', global:false},
+  ];
+  let globalSectionsOn = false;
+  let currentScope = 'all';
+  let totalSems = 8;
+
+  const semColors = ['#3B6FE8','#7C5CE8','#22C573','#F08C3B','#E85555','#3B6FE8','#7C5CE8','#22C573'];
+
+  function drillDown(name, level) {
+    v1Stack.push(name);
+    levels.forEach(l => document.getElementById('v1-'+l).style.display='none');
+    document.getElementById('v1-'+level).style.display='block';
+    if(level==='batches') document.getElementById('v1-prog-badge').textContent = name;
+    if(level==='semesters') {
+      document.getElementById('v1-batch-badge').textContent = name;
+      initSemesterView();
+    }
+    if(level==='sections') {
+      document.getElementById('v1-sem-badge').textContent = name;
+      renderSectionsTable();
+      buildSemChips();
+    }
+    renderBreadcrumb();
+    renderFlowBar();
+  }
+
+  function renderFlowBar() {
+    // v1Stack: ['Programs', optProgram, optBatch, optSemester]
+    // index:        0            1           2          3
+    const stepIdx = v1Stack.length - 1; // 0=programs,1=batches,2=sems,3=sections
+    const labels = ['Choose program','Select batch','Select semester','Configure'];
+    const vals = [
+      v1Stack[1] || 'Choose program',
+      v1Stack[2] || 'Select batch',
+      v1Stack[3] || 'Select semester',
+      stepIdx >= 3 ? 'Sections' : 'Configure'
+    ];
+    for(let i = 0; i < 4; i++) {
+      const step = document.getElementById('fs-'+i);
+      const icon = document.getElementById('fi-'+i);
+      const val  = document.getElementById('fv-'+i);
+      const conn = document.getElementById('fc-'+i);
+      step.className = 'flow-step ' + (i < stepIdx ? 'done' : i === stepIdx ? 'active' : 'pending');
+      if(i < stepIdx) {
+        icon.innerHTML = `<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>`;
+      } else {
+        icon.textContent = i + 1;
+      }
+      val.textContent = i < stepIdx ? vals[i] : (i === stepIdx ? vals[i] : labels[i]);
+      if(conn) conn.className = 'flow-connector' + (i < stepIdx ? ' done' : '');
+    }
+  }
+
+  // init flow bar on load
+  document.addEventListener('DOMContentLoaded', () => {
+    renderFlowBar();
+    initSemesterView();
+    renderSectionsTable();
+  });
+
+  function renderBreadcrumb() {
+    const bc = document.getElementById('bc');
+    bc.innerHTML = '';
+    v1Stack.forEach((item, i) => {
+      if(i>0) { const sep=document.createElement('span'); sep.className='sep'; sep.textContent='›'; bc.appendChild(sep); }
+      const s = document.createElement('span');
+      if(i===v1Stack.length-1) { s.className='cur'; s.textContent=item; }
+      else { s.textContent=item; s.onclick=(()=>{const idx=i;return()=>breadcrumbPop(idx);})(); }
+      bc.appendChild(s);
+    });
+  }
+  function breadcrumbPop(idx) {
+    v1Stack = v1Stack.slice(0, idx+1);
+    levels.forEach(l => document.getElementById('v1-'+l).style.display='none');
+    document.getElementById('v1-'+levels[idx]).style.display='block';
+    renderBreadcrumb();
+    renderFlowBar();
+  }
+
+  function toggleInlineForm(id) {
+    const f = document.getElementById(id);
+    f.style.display = f.style.display==='none' ? 'flex' : 'none';
+  }
+
+  // ── AUTO-GENERATE SEMESTERS ──
+  function initSemesterView() {
+    // Default: show existing 5 sems
+    generatedSems = buildSemList(4, 'odd-even', 2022);
+    renderSemCards(generatedSems, false);
+  }
+
+  function buildSemList(years, pattern, startYear) {
+    const total = years * 2;
+    const types = pattern === 'odd-even' ? ['Odd','Even'] : [null, null];
+    const list = [];
+    for(let i=0;i<total;i++) {
+      const yr = startYear + Math.floor(i/2);
+      const acYear = `${yr}–${String(yr+1).slice(2)}`;
+      const type = types[i%2] || '';
+      list.push({ num: i+1, type, acYear });
+    }
+    return list;
+  }
+
+  function renderSemCards(sems, isPreview) {
+    const grid = document.getElementById('sem-cards-grid');
+    grid.innerHTML = '';
+    sems.forEach((s, i) => {
+      const card = document.createElement('div');
+      card.className = 'prog-card' + (isPreview ? ' ag-card' : '');
+      card.style.cssText = `border-top:3px solid ${semColors[i%8]};text-align:center;` + (isPreview ? 'opacity:.85;' : '');
+      card.onclick = () => drillDown('Semester '+s.num, 'sections');
+      card.innerHTML = `
+        <div class="pc-label" style="text-align:center;">${s.type ? s.type+' · ' : ''}${s.acYear}</div>
+        <div class="pc-name" style="font-size:20px;text-align:center;">Sem ${s.num}</div>
+        <div class="pc-meta" style="text-align:center;">${isPreview ? '<span style="color:var(--blue);font-weight:600;">Will be created</span>' : '4 sections'}</div>`;
+      grid.appendChild(card);
+    });
+    // Add card
+    if(!isPreview) {
+      const add = document.createElement('div');
+      add.className = 'prog-card add-card';
+      add.style.minHeight = '90px';
+      add.onclick = () => toggleInlineForm('sf');
+      add.innerHTML = `<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg> Add Semester`;
+      grid.appendChild(add);
+    }
+    totalSems = sems.length;
+    document.getElementById('sem-count-label').textContent = `${sems.length} semesters across ${sems.length/2} years`;
+  }
+
+  function toggleAutoGen(on) {
+    document.getElementById('autogen-config').style.display = on ? 'block' : 'none';
+    document.getElementById('autogen-confirm-btn').style.display = on ? 'inline-flex' : 'none';
+    document.getElementById('manual-sem-btn').style.display = on ? 'none' : 'inline-flex';
+    if(on) renderAutoPreview();
+    else renderSemCards(buildSemList(4,'odd-even',2022), false);
+  }
+
+  function renderAutoPreview() {
+    const years = parseInt(document.getElementById('ag-duration').value);
+    const pattern = document.getElementById('ag-pattern').value;
+    const startYear = parseInt(document.getElementById('ag-year').value) || 2022;
+    const sems = buildSemList(years, pattern, startYear);
+    const grid = document.getElementById('autogen-preview');
+    grid.innerHTML = '';
+    sems.forEach((s, i) => {
+      const c = document.createElement('div');
+      c.className = 'ag-card';
+      c.style.borderTopColor = semColors[i%8];
+      c.style.borderTopWidth = '3px';
+      c.innerHTML = `<div class="ag-type" style="color:${semColors[i%8]};">${s.type||'Sem'} ${s.type ? '' : s.num}</div><div class="ag-num">Sem ${s.num}</div><div class="ag-year">${s.acYear}</div>`;
+      grid.appendChild(c);
+    });
+    // also update main grid as preview
+    renderSemCards(sems, true);
+    generatedSems = sems;
+    buildSemChips();
+  }
+
+  function confirmAutoGen() {
+    const years = parseInt(document.getElementById('ag-duration').value);
+    const pattern = document.getElementById('ag-pattern').value;
+    const startYear = parseInt(document.getElementById('ag-year').value) || 2022;
+    generatedSems = buildSemList(years, pattern, startYear);
+    renderSemCards(generatedSems, false);
+    document.getElementById('autogen-config').style.display = 'none';
+    document.getElementById('autogen-confirm-btn').style.display = 'none';
+    document.getElementById('manual-sem-btn').style.display = 'inline-flex';
+    document.getElementById('autogen-toggle').checked = false;
+    // flash success
+    const btn = document.getElementById('autogen-confirm-btn');
+    showToast(`✓ ${generatedSems.length} semesters generated`);
+  }
+
+  // ── GLOBAL SECTIONS ──
+  function toggleGlobalSections(on) {
+    globalSectionsOn = on;
+    document.getElementById('scope-selector').style.display = on ? 'block' : 'none';
+    const badge = document.getElementById('global-sec-badge');
+    badge.style.display = on ? 'inline-flex' : 'none';
+    updateScopeSummary();
+    renderSectionsTable();
+  }
+
+  function setScopePill(el, scope) {
+    currentScope = scope;
+    document.querySelectorAll('.scope-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('scope-custom').style.display = scope==='custom' ? 'block' : 'none';
+    updateScopeSummary();
+  }
+
+  function buildSemChips() {
+    const sems = generatedSems.length ? generatedSems : buildSemList(4,'odd-even',2022);
+    const wrap = document.getElementById('sem-checkboxes');
+    if(!wrap) return;
+    wrap.innerHTML = '';
+    sems.forEach(s => {
+      const chip = document.createElement('div');
+      chip.className = 'sem-chip checked';
+      chip.dataset.sem = s.num;
+      chip.innerHTML = `<span>Sem ${s.num}</span>`;
+      chip.onclick = () => { chip.classList.toggle('checked'); updateScopeSummary(); };
+      wrap.appendChild(chip);
+    });
+  }
+
+  function updateScopeSummary() {
+    const names = sectionsData.map(s=>s.name.replace('Section ','')).join(', ');
+    const sems = generatedSems.length ? generatedSems : buildSemList(4,'odd-even',2022);
+    let target = '';
+    if(currentScope==='all') target = `all ${sems.length} semesters`;
+    else if(currentScope==='odd') target = 'all Odd semesters';
+    else if(currentScope==='even') target = 'all Even semesters';
+    else {
+      const checked = document.querySelectorAll('.sem-chip.checked');
+      target = checked.length + ' selected semesters';
+    }
+    const el = document.getElementById('scope-summary-text');
+    if(el) el.innerHTML = `Sections <b>${names}</b> will be applied to <b>${target}</b>`;
+  }
+
+  function applyGlobally() {
+    sectionsData = sectionsData.map(s => ({...s, global:true}));
+    renderSectionsTable();
+    showToast('✓ Sections applied across all semesters');
+  }
+
+  function addSection() {
+    const name = document.getElementById('new-sec-name').value.trim();
+    if(!name) return;
+    sectionsData.push({name, strength:60, teacher:'—', global:globalSectionsOn});
+    document.getElementById('new-sec-name').value = '';
+    toggleInlineForm('secf');
+    renderSectionsTable();
+    updateScopeSummary();
+  }
+
+  function renderSectionsTable() {
+    const tbody = document.getElementById('sections-tbody');
+    if(!tbody) return;
+    tbody.innerHTML = '';
+    sectionsData.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="drag-handle">⠿</span></td>
+        <td><div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:28px;height:28px;border-radius:7px;background:${['var(--blue-light)','var(--purple-bg)','var(--green-bg)','var(--peach-bg)'][i%4]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:${['var(--blue)','#5B3FBF','#15975A','#C4620E'][i%4]};">${s.name.split(' ').pop()}</div>
+          <span style="font-weight:600;">${s.name}</span>
+        </div></td>
+        <td>${s.strength} seats</td>
+        <td style="color:var(--muted);">${s.teacher}</td>
+        <td>${s.global ? '<span class="badge badge-green">All semesters</span>' : '<span class="badge" style="background:var(--bg);color:var(--muted);">This semester</span>'}</td>
+        <td><div class="row-actions">
+          <button class="btn btn-ghost btn-sm">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="removeSection(${i})">Remove</button>
+        </div></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function removeSection(i) {
+    sectionsData.splice(i,1);
+    renderSectionsTable();
+    updateScopeSummary();
+  }
+
+  function showToast(msg) {
+    let t = document.getElementById('toast');
+    if(!t) { t=document.createElement('div'); t.id='toast'; t.style.cssText='position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#1C1F2E;color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:600;z-index:9999;transition:opacity .3s;'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.style.opacity='0', 2200);
+  }
+
+  // init sections on load
+  document.addEventListener('DOMContentLoaded', () => {
+    initSemesterView();
+    renderSectionsTable();
+  });
+
+  // ── V2: Wizard ──
+  function wizGo(step) {
+    document.querySelectorAll('.wizard-body').forEach(b=>b.classList.remove('active'));
+    document.getElementById('wb'+step).classList.add('active');
+    for(let i=0;i<4;i++) {
+      const ws = document.getElementById('ws'+i);
+      const wl = document.getElementById('wl'+i);
+      ws.className = 'step' + (i<step?' done':i===step?' active':'');
+      if(wl) wl.className = 'step-line'+(i<step?' done':'');
+      const num = ws.querySelector('.step-num');
+      if(i<step) num.innerHTML='<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>';
+      else num.textContent=i+1;
+    }
+  }
+
+  // ── V3: Tree select ──
+  function v3Select(type, name) {
+    document.querySelectorAll('.tree-node').forEach(n=>n.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    const labels = {prog:'PROGRAM',batch:'BATCH',sem:'SEMESTER',sec:'SECTION'};
+    document.getElementById('v3-type').textContent = labels[type];
+    document.getElementById('v3-name').textContent = name;
+    const addLabels = {prog:'+ Add Batch',batch:'+ Add Semester',sem:'+ Add Section',sec:'+ Edit'};
+    document.getElementById('v3-add-btn').textContent = addLabels[type];
+  }
+
+  // ── V4: Tabs ──
+  function v4Tab(n, btn) {
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('t'+n).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Tweaks
+  window.addEventListener('message', e => {
+    if(e.data?.type==='__activate_edit_mode') document.getElementById('tweaks').style.display='block';
+    if(e.data?.type==='__deactivate_edit_mode') document.getElementById('tweaks').style.display='none';
+  });
+  window.parent.postMessage({type:'__edit_mode_available'},'*');
+</script>
+
+<!-- TWEAKS -->
+<div id="tweaks" style="display:none;position:fixed;bottom:20px;right:20px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:16px;width:220px;box-shadow:0 8px 24px rgba(0,0,0,.1);z-index:999;">
+  <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px;">Tweaks</div>
+  <label style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;display:block;">Accent Color</label>
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
+    <div onclick="setAccent('#3B6FE8',this)" class="color-dot selected" style="background:#3B6FE8;"></div>
+    <div onclick="setAccent('#7C5CE8',this)" class="color-dot" style="background:#7C5CE8;"></div>
+    <div onclick="setAccent('#22C573',this)" class="color-dot" style="background:#22C573;"></div>
+    <div onclick="setAccent('#F08C3B',this)" class="color-dot" style="background:#F08C3B;"></div>
+  </div>
+  <label style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;display:block;">Sidebar Width</label>
+  <input type="range" min="180" max="280" value="220" oninput="document.documentElement.style.setProperty('--sidebar-w',this.value+'px')" style="width:100%;border:none;padding:0;" />
+</div>
+<script>
+  function setAccent(c, el) {
+    document.documentElement.style.setProperty('--blue', c);
+    document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+</script>
+
+</body>
+</html>
